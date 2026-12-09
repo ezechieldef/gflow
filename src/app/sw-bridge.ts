@@ -10,10 +10,12 @@ export const chromeBridge: SwBridge = {
   }),
 }
 
-/** Dans l'extension : messages runtime. Sur une page localhost de test (`?ext=<id>`) : port externe vers l'extension. */
+/** Dans l'extension : messages runtime. Dans un onglet normal sur localhost (`?ext=<id>`, ensuite mémorisé) : port externe vers l'extension. */
 export function selectBridge(): SwBridge {
   if (location.protocol === 'chrome-extension:') return chromeBridge
-  const id = new URLSearchParams(location.search).get('ext')
+  // L'identifiant est mémorisé : les rechargements et les liens sans `?ext=` continuent de marcher.
+  const id = new URLSearchParams(location.search).get('ext') ?? localStorage.getItem('atelier-ext')
+  if (id) localStorage.setItem('atelier-ext', id)
   if (!id) throw new Error("Page de test : ajoutez ?ext=<identifiant de l'extension> à l'adresse.")
   return createPortBridge(() => chrome.runtime.connect(id, { name: 'atelier-app' }))
 }

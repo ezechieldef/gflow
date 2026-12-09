@@ -1,6 +1,10 @@
 <script setup lang="ts">
 import UiIcon from './ui/UiIcon.vue'
 import UiMenu from './ui/UiMenu.vue'
+import { isExtensionPage, webAppUrl } from '../web-access'
+
+// Masqué dans un onglet normal : on y est déjà.
+const showWebLink = isExtensionPage()
 
 defineProps<{ projectId: string; name: string; section: string; collapsed: boolean }>()
 const emit = defineEmits<{ toggle: []; rename: [] }>()
@@ -24,6 +28,9 @@ const items = [
       <UiIcon :name="icon" /><span class="nav-label">{{ label }}</span>
     </router-link>
     <div class="side-foot">
+      <a v-if="showWebLink" :href="webAppUrl()" target="_blank" rel="noopener" class="nav-item" data-test="open-in-tab" title="Ouvrir dans un onglet (localhost)">
+        <UiIcon name="external" /><span class="nav-label">Ouvrir dans un onglet</span>
+      </a>
       <router-link :to="`/p/${projectId}/trash`" class="nav-item" :class="{ active: section === 'trash' }" :aria-current="section === 'trash' ? 'page' : undefined" title="Corbeille">
         <UiIcon name="trash" /><span class="nav-label">Corbeille</span>
       </router-link>

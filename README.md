@@ -16,6 +16,14 @@ npm run build
 Puis dans Chrome : `chrome://extensions` → activer le *mode développeur* → *Charger l'extension non empaquetée* → choisir le dossier `dist/`.
 Cliquer sur l'icône Atelier ouvre l'app ; au premier lancement, choisir le dossier de stockage (ex. `~/Atelier`).
 
+## Ouvrir l'app dans un onglet normal (agents IA)
+
+```bash
+npm run serve   # sert dist/ sur http://localhost:5174
+```
+
+Dans la barre latérale de l'app, « Ouvrir dans un onglet » ouvre `http://localhost:5174/app.html?ext=<id>` : la page parle au service worker de l'extension par un port externe, et le lien n'apparaît que dans la page `chrome-extension://`. L'extension doit rester installée et activée. Le dossier de stockage se choisit à nouveau (une fois) dans cet onglet : les droits sur un dossier sont propres à chaque origine.
+
 ## Développement
 
 ```bash

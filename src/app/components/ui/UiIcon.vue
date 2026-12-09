@@ -20,6 +20,7 @@ const paths = {
   close: 'M6 6l12 12 M18 6L6 18',
   arrowUp: 'M12 20V4 M5 11l7-7 7 7',
   arrowRight: 'M4 12h16 M13 5l7 7-7 7',
+  external: 'M14 4h6v6 M20 4l-9 9 M18 14v6H4V6h6',
   more: 'M5 12h.01 M12 12h.01 M19 12h.01',
   moreVertical: 'M12 5h.01 M12 12h.01 M12 19h.01',
   filter: 'M4 6h16 M7 12h10 M10 18h4',
