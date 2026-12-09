@@ -1,0 +1,30 @@
+import { defineStore } from 'pinia'
+import { markRaw, shallowRef } from 'vue'
+import { GenerationService } from '../services/generation-service'
+import { chromeBridge } from '../sw-bridge'
+import { useWorkspace } from './workspace'
+
+export const useTasks = defineStore('tasks', () => {
+  const paused = shallowRef(false)
+  const version = shallowRef(0) // incrémenté à chaque changement pour rafraîchir les vues
+  let service: GenerationService | null = null
+
+  function get(): GenerationService {
+    if (service) return service
+    const ws = useWorkspace()
+    if (!ws.repos) throw new Error('Aucun dossier ouvert.')
+    service = markRaw(new GenerationService(ws.repos, chromeBridge))
+    service.subscribe(() => { paused.value = service!.paused; version.value++ })
+    service.start()
+    return service
+  }
+
+  return {
+    paused, version,
+    start: () => void get(),
+    submit: (...a: Parameters<GenerationService['submit']>) => get().submit(...a),
+    retry: (id: string) => get().retry(id),
+    cancel: (id: string) => get().cancel(id),
+    resume: () => get().resume(),
+  }
+})
