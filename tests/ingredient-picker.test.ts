@@ -1,4 +1,5 @@
 import { describe, it, expect } from 'vitest'
+import { createPinia } from 'pinia'
 import { mount } from '@vue/test-utils'
 import IngredientPicker from '../src/app/components/IngredientPicker.vue'
 import type { Asset, Character, Scene } from '../src/storage/types'
@@ -10,7 +11,7 @@ const assets = [
   { id: 'a2', type: 'video', origin: 'generation', path: 'projects/p/generations/clip.mp4' },
   { id: 'a3', type: 'image', origin: 'generation', path: 'projects/p/generations/rendu.png' },
 ] as Asset[]
-const mk = (modelValue = [] as any[]) => mount(IngredientPicker, { props: { characters, scenes, assets, modelValue } })
+const mk = (modelValue = [] as any[]) => mount(IngredientPicker, { props: { characters, scenes, assets, modelValue }, global: { plugins: [createPinia()] } })
 const labels = (w: ReturnType<typeof mk>) => w.findAll('[data-test=item]').map(i => i.text())
 
 describe('IngredientPicker', () => {

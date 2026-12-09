@@ -4,6 +4,7 @@ export interface PromptInput {
   text: string
   kind: MediaKind
   ratio: Ratio
+  durationSec?: number
   ingredients: (
     | { type: 'character'; character: Character; hasPortrait: boolean; hasBody: boolean }
     | { type: 'scene'; scene: Scene }
@@ -42,6 +43,8 @@ export function buildPrompt(input: PromptInput): { finalPrompt: string; attachme
   blocks.push(...details, ...sceneDescriptions)
   if (input.text.trim()) blocks.push(input.text.trim())
   blocks.push(`Génère ${input.kind === 'image' ? 'une image' : 'une vidéo'} ${input.ratio}`)
+
+  if (input.kind === 'video' && input.durationSec) blocks.push(`Durée souhaitée : ${input.durationSec} secondes.`)
 
   return { finalPrompt: blocks.join('\n\n'), attachments }
 }

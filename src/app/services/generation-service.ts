@@ -16,6 +16,7 @@ export interface SubmitInput {
   text: string
   kind: MediaKind
   ratio: Ratio
+  durationSec?: 4 | 6 | 8
   ingredients: Ingredient[]
   target?: { characterId: string; kind: ImageKind }
   /** Prompt final modifié par l'utilisateur ; envoyé tel quel. */
@@ -63,9 +64,9 @@ export class GenerationService {
   private changed() { this.listeners.forEach(f => f()) }
 
   /** Compose le prompt et charge les pièces jointes ; échoue avant toute écriture si un fichier manque. */
-  private async compose(projectId: string, text: string, kind: MediaKind, ratio: Ratio, ings: Ingredient[]) {
+  private async compose(projectId: string, text: string, kind: MediaKind, ratio: Ratio, ings: Ingredient[], durationSec?: number) {
     const items = resolveIngredients(this.repos, ings)
-    const built = buildPrompt({ text, kind, ratio, ingredients: items })
+    const built = buildPrompt({ text, kind, ratio, durationSec, ingredients: items })
     const taskFiles: TaskFile[] = []
     for (const att of built.attachments) {
       const asset = this.repos.getAsset(att.assetId)
@@ -79,11 +80,12 @@ export class GenerationService {
   async submit(input: SubmitInput): Promise<string> {
     if (!input.text.trim() && input.ingredients.length === 0 && !input.finalPromptOverride?.trim())
       throw new Error('Le prompt est vide : saisissez du texte ou ajoutez un ingrédient.')
-    const { finalPrompt, files } = await this.compose(input.projectId, input.text, input.kind, input.ratio, input.ingredients)
+    const durationSec = input.kind === 'video' ? input.durationSec : undefined
+    const { finalPrompt, files } = await this.compose(input.projectId, input.text, input.kind, input.ratio, input.ingredients, durationSec)
     const g = this.repos.createGeneration({
       projectId: input.projectId, type: input.kind, prompt: input.text,
       finalPrompt: input.finalPromptOverride?.trim() ? input.finalPromptOverride : finalPrompt,
-      settings: { ratio: input.ratio, ...(input.chainBody ? { chainBody: input.chainBody.prompt } : {}) },
+      settings: { ratio: input.ratio, ...(durationSec ? { durationSec } : {}), ...(input.chainBody ? { chainBody: input.chainBody.prompt } : {}) },
       targetCharacterId: input.target?.characterId, targetKind: input.target?.kind,
     }, input.ingredients)
     this.enqueue(g, files)

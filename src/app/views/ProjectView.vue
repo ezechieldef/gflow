@@ -58,6 +58,9 @@ const show = (s: string) => section.value === 'all' || section.value === s
 const filters = [['all', 'Tout'], ['image', 'Images'], ['video', 'Vidéos']] as const
 const filter = ref<MediaKind | 'all'>('all')
 const order = ref<'recent' | 'oldest'>('recent')
+const library = computed(() => ({
+  characters: proj.characters.value, scenes: proj.scenes.value, assets: proj.assets.value,
+}))
 const imports = computed(() => proj.assets.value.filter(a => a.origin === 'import'))
 const galleryItems = computed(() => [
   ...(show('generations') ? proj.generations.value : []),
@@ -160,10 +163,10 @@ async function retry(id: string) {
       <NewCharacterDialog v-if="dialog === 'character'" :project-id="pid" @created="created('character', $event)" @close="dialog = null" />
       <NewSceneDialog v-if="dialog === 'scene'" :project-id="pid" @created="created('scene', $event)" @close="dialog = null" />
 
-      <footer v-if="proj.project.value" class="foot">
+      <footer v-if="proj.project.value" class="composer-dock">
         <UiBadge v-if="error" data-test="error" tone="danger" role="alert">{{ error }}</UiBadge>
         <TaskPanel :generations="proj.generations.value" />
-        <PromptBar :project-id="pid" @submit="onSubmit" />
+        <PromptBar :key="pid" :project-id="pid" :library="library" @submit="onSubmit" />
       </footer>
     </main>
   </AppShell>
@@ -189,5 +192,6 @@ async function retry(id: string) {
 .drop svg, .gallery-empty svg { color: var(--color-violet); flex: none; }
 .drop input { width: auto; max-width: 100%; margin-inline-start: auto; font-size: .8125rem; }
 .import-media { margin-top: .8rem; }
-.foot { position: sticky; bottom: 0; z-index: 2; padding: .8rem clamp(.5rem, 2.6vw, 2.25rem); background: var(--color-canvas); display: grid; gap: .6rem; }
+.composer-dock { position: sticky; bottom: 0; z-index: 2; width: min(100%, 53rem); align-self: center; padding: .5rem clamp(.5rem, 2.6vw, 1.5rem) 1rem; display: grid; gap: .4rem; pointer-events: none; }
+.composer-dock > :deep(*) { pointer-events: auto; }
 </style>

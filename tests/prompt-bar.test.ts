@@ -20,12 +20,21 @@ describe('PromptBar', () => {
   it('émet submit avec texte, type, format', async () => {
     const { w, p } = await mk()
     await w.get('[data-test=text]').setValue('Une rue')
-    await w.get('[data-test=kind]').setValue('video')
-    await w.get('[data-test=ratio]').setValue('9:16')
+    await w.get('[data-test=kind] button[aria-pressed="false"]').trigger('click')
+    await w.get('[data-test=ratio] button[aria-pressed="false"]').trigger('click')
     await w.get('[data-test=generate]').trigger('click')
     expect(w.emitted('submit')![0][0]).toEqual({
       projectId: p.id, text: 'Une rue', kind: 'video', ratio: '9:16', ingredients: [], finalPromptOverride: undefined,
     })
+  })
+  it('inclut la durée souhaitée pour la vidéo', async () => {
+    const { w } = await mk()
+    await w.get('[data-test=text]').setValue('Une rue')
+    await w.get('[data-test=kind] button:last-child').trigger('click')
+    await w.get('[data-test=duration]').setValue('6')
+    expect((w.get('[data-test=final-prompt]').element as HTMLTextAreaElement).value).toContain('6 secondes')
+    await w.get('[data-test=generate]').trigger('click')
+    expect(w.emitted('submit')![0][0]).toMatchObject({ durationSec: 6 })
   })
   it('le prompt final reflète buildPrompt et inclut les ingrédients', async () => {
     const { w, repos, p } = await mk()
