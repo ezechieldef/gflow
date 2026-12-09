@@ -21,6 +21,7 @@ const paths = {
   arrowUp: 'M12 20V4 M5 11l7-7 7 7',
   arrowRight: 'M4 12h16 M13 5l7 7-7 7',
   settings: 'M4 7h10 M18 7h2 M4 17h2 M10 17h10 M16 5v4 M8 15v4',
+  check: 'M5 12.5l4.5 4.5L19 7',
   external: 'M14 4h6v6 M20 4l-9 9 M18 14v6H4V6h6',
   more: 'M5 12h.01 M12 12h.01 M19 12h.01',
   moreVertical: 'M12 5h.01 M12 12h.01 M12 19h.01',

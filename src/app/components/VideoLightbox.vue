@@ -3,7 +3,7 @@ import { onBeforeUnmount, onMounted, useTemplateRef } from 'vue'
 import { useAssetUrl } from '../composables'
 import UiIcon from './ui/UiIcon.vue'
 
-// Lecteur vidéo plein écran : fond noir, lecture automatique, plein écran natif du navigateur demandé à l'ouverture.
+// Lecteur vidéo en fenêtre modale : lecture automatique, contrôles natifs (dont le plein écran, au choix de l'utilisateur).
 const props = defineProps<{ assetId: string; label?: string }>()
 const emit = defineEmits<{ close: [] }>()
 const url = useAssetUrl(() => props.assetId)
@@ -13,34 +13,27 @@ onMounted(() => {
   const el = root.value!
   if (el.isConnected && el.showModal) el.showModal()
   else el.setAttribute('open', '')
-  void el.requestFullscreen?.().catch(() => { /* refusé : l'overlay plein cadre suffit */ })
 })
-onBeforeUnmount(() => {
-  if (document.fullscreenElement) void document.exitFullscreen?.().catch(() => {})
-  root.value?.close?.()
-})
-function toggleFullscreen() {
-  if (document.fullscreenElement) void document.exitFullscreen?.()
-  else void root.value?.requestFullscreen?.().catch(() => {})
-}
+onBeforeUnmount(() => root.value?.close?.())
 </script>
 
 <template>
   <dialog ref="root" class="lightbox" aria-modal="true" :aria-label="label ?? 'Lecture de la vidéo'" data-test="video-lightbox" @cancel.prevent="emit('close')" @click.self="emit('close')">
-    <video v-if="url" :src="url" controls autoplay playsinline data-test="lightbox-video" />
-    <p v-else class="muted">Chargement…</p>
-    <div class="lightbox-bar">
-      <button type="button" class="round" data-test="lightbox-fullscreen" aria-label="Plein écran" title="Plein écran" @click="toggleFullscreen"><UiIcon name="expand" /></button>
+    <div class="lightbox-body">
+      <video v-if="url" :src="url" controls autoplay playsinline data-test="lightbox-video" />
+      <p v-else class="muted">Chargement…</p>
+      <p v-if="label" class="lightbox-label">{{ label }}</p>
       <button type="button" class="round" data-test="lightbox-close" aria-label="Fermer" title="Fermer" @click="emit('close')"><UiIcon name="close" /></button>
     </div>
   </dialog>
 </template>
 
 <style scoped>
-.lightbox { position: fixed; inset: 0; width: 100%; height: 100%; max-width: none; max-height: none; margin: 0; padding: 0; border: 0; background: #000; color: var(--color-ink); display: grid; place-items: center; }
-.lightbox::backdrop { background: #000; }
-.lightbox video { width: 100%; height: 100%; object-fit: contain; background: #000; }
-.lightbox-bar { position: absolute; top: .75rem; right: .75rem; display: flex; gap: .5rem; z-index: 1; }
-.round { display: grid; place-items: center; width: 40px; min-height: 40px; padding: 0; border-radius: 50%; background: var(--color-glass); -webkit-backdrop-filter: var(--glass-filter); backdrop-filter: var(--glass-filter); color: #fff; }
+.lightbox { position: fixed; inset: 0; margin: auto; padding: 0; width: fit-content; height: fit-content; max-width: 94vw; max-height: 94dvh; overflow: visible; border: 0; background: transparent; color: var(--color-ink); }
+.lightbox::backdrop { background: #000c; -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px); }
+.lightbox-body { position: relative; display: grid; gap: .5rem; justify-items: center; }
+.lightbox video { max-width: 94vw; max-height: 86dvh; border-radius: var(--radius-panel); background: #000; box-shadow: 0 24px 72px #000a; }
+.lightbox-label { margin: 0; color: var(--color-subtle); font-size: .8125rem; }
+.round { position: absolute; top: .6rem; right: .6rem; display: grid; place-items: center; width: 36px; min-height: 36px; padding: 0; border-radius: 50%; background: var(--color-glass); -webkit-backdrop-filter: var(--glass-filter); backdrop-filter: var(--glass-filter); color: #fff; }
 .round:hover:not(:disabled) { background: rgb(70 70 70 / .85); }
 </style>

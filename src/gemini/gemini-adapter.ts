@@ -3,7 +3,7 @@
  * Quand Gemini change son interface, ne modifier que SELECTORS et TEXTS ci-dessous
  * (voir docs/gemini-selectors.md pour le relevé et la procédure de vérification).
  */
-import type { MediaKind } from '../storage/types'
+import type { MediaKind, Ratio } from '../storage/types'
 
 export const SELECTORS = {
   // Relevé du 2026-12-09 sur gemini.google.com (interface « Neon », FR) ; les classes CSS sont obfusquées, on s'appuie sur data-test-id / aria-label / rôles.
@@ -20,6 +20,16 @@ export const SELECTORS = {
 
 /** Noms d'icônes (ligatures Material) de la barre d'actions, collés en fin de texte de la réponse. */
 export const TRAILING_ICONS = /(?:thumb_up|thumb_down|refresh|content_copy|more_horiz|volume_up|share|edit)+\s*$/
+
+/** Sélecteur de format affiché sous le champ de saisie une fois le mode image/vidéo choisi (relevé vidéo du 2026-12-10 : pastille « Paysage ▲ » → menu « Format » : « Paysage (16:9) », « Portrait (9:16) »). */
+export const RATIO_UI = {
+  menuOptions: '[role="menuitem"], [role="menuitemradio"], [role="menuitemcheckbox"], [role="option"]',
+  // Vidéo : la pastille porte l'orientation courante (Paysage / Portrait).
+  videoTrigger: /paysage|portrait|landscape/i,
+  video: { '16:9': /paysage|landscape|(^|\D)16\s*:\s*9(\D|$)/i, '9:16': /portrait|(^|\D)9\s*:\s*16(\D|$)/i },
+  // Image : pastille « Format » (liste 1:1, 9:16, 3:4, 4:3, 16:9) — non relevée en détail.
+  imageTrigger: /^\s*format\b/i,
+}
 
 export const TEXTS = {
   // Libellé du bouton « Discussion temporaire » — NON relevé sur la page réelle : candidats FR/EN (voir docs/gemini-selectors.md).
@@ -129,6 +139,33 @@ export function createGeminiAdapter(doc: Document, opts: AdapterOptions = {}) {
       }
       if (!el) return false
       if (el.getAttribute('aria-checked') !== 'true') el.click()
+      await human()
+      return true
+    },
+
+    /**
+     * Choisit le format dans le sélecteur de Gemini (le préciser dans le prompt ne suffit pas pour les vidéos).
+     * Renvoie false si la pastille ou l'option est introuvable ; true si le format est choisi ou déjà actif.
+     */
+    async selectRatio(kind: MediaKind, ratio: Ratio): Promise<boolean> {
+      const optionRe = kind === 'video'
+        ? (RATIO_UI.video as Record<string, RegExp>)[ratio]
+        : new RegExp(`(^|\\D)${ratio.replace(':', '\\s*:\\s*')}(\\D|$)`)
+      if (!optionRe) return false
+      const triggerRe = kind === 'video' ? RATIO_UI.videoTrigger : RATIO_UI.imageTrigger
+      const label = (el: Element) => `${el.getAttribute('aria-label') ?? ''} ${textOf(el)}`.trim()
+      const isMenuOption = (el: Element) => el.matches(RATIO_UI.menuOptions)
+      const trigger = await waitFor(
+        () => [...doc.querySelectorAll<HTMLElement>('button, [role="button"]')].find(el => !isMenuOption(el) && triggerRe.test(label(el))),
+        opts.menuWaitMs ?? 3000)
+      if (!trigger) return false
+      // Pastille vidéo : elle affiche déjà l'orientation choisie.
+      if (kind === 'video' && optionRe.test(label(trigger))) return true
+      trigger.click()
+      await human()
+      const option = await waitFor(() => [...doc.querySelectorAll<HTMLElement>(RATIO_UI.menuOptions)].find(el => optionRe.test(textOf(el))), opts.menuWaitMs ?? 2000)
+      if (!option) return false
+      option.click()
       await human()
       return true
     },

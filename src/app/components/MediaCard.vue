@@ -57,9 +57,11 @@ const showTypeMarker = computed(() => showMetadata.value && !!(id.value || props
 </template>
 
 <style scoped>
-.media-card { position: relative; min-width: 0; height: 100%; color: var(--color-ink); }
-.media-frame { position: relative; overflow: hidden; isolation: isolate; height: 100%; border-radius: var(--radius-panel); background: var(--color-surface); }
+.media-card { position: relative; min-width: 0; color: var(--color-ink); }
+.media-card.gallery { height: 100%; }
+.media-frame { position: relative; overflow: hidden; isolation: isolate; border-radius: var(--radius-panel); background: var(--color-surface); }
 .media-frame :deep(.thumb) { aspect-ratio: v-bind(aspect); border-radius: 0; }
+.gallery .media-frame { height: 100%; }
 .gallery .media-frame :deep(.thumb) { height: 100%; width: 100%; }
 .gallery .media-frame :deep(.play-mark) { display: none; }
 .media-frame :deep(.thumb > svg) { width: 24px; height: 24px; }

@@ -113,15 +113,19 @@ function choose(picked: PickerIngredient, asset?: Asset) {
     <section v-if="takes.length" aria-label="Prises de l’étape">
       <h3>Prises</h3>
       <div class="takes">
-        <div v-for="(take, index) in takes" :key="take.id" class="take">
-          <button type="button" :disabled="take.status !== 'terminée' || !take.assetId" :aria-pressed="step.retainedGenerationId === take.id" @click="emit('retain', take.id)">
-            <MediaCard :asset-id="take.assetId" :status="take.status" :ratio="take.settings.ratio" type="video" :label="`Prise ${takes.length - index}`" mode="compact" />
-            <UiBadge v-if="step.retainedGenerationId === take.id" tone="success">Retenue</UiBadge>
-          </button>
-          <div class="take-links">
-            <button v-if="take.assetId && take.status === 'terminée'" type="button" class="link-btn" data-test="take-fullscreen" :aria-label="`Lire la prise ${takes.length - index} en plein écran`" @click="playing = { assetId: take.assetId, label: `${step.name} — prise ${takes.length - index}` }"><UiIcon name="expand" /> Plein écran</button>
-            <RouterLink :to="`/p/${projectId}/generation/${take.id}`">Ouvrir la prise</RouterLink>
+        <div v-for="(take, index) in takes" :key="take.id" class="take" :class="{ retained: step.retainedGenerationId === take.id }" data-test="take">
+          <div class="take-frame">
+            <button type="button" class="take-play" data-test="take-play" :disabled="!(take.assetId && take.status === 'terminée')" :aria-label="`Lire la prise ${takes.length - index}`"
+              @click="take.assetId && (playing = { assetId: take.assetId, label: `${step.name} — prise ${takes.length - index}` })">
+              <MediaCard :asset-id="take.assetId" :status="take.status === 'terminée' ? undefined : take.status" :ratio="take.settings.ratio" type="video" :label="`Prise ${takes.length - index}`" mode="compact" />
+            </button>
+            <button v-if="take.assetId && take.status === 'terminée'" type="button" class="retain" data-test="take-retain" :aria-pressed="step.retainedGenerationId === take.id"
+              :aria-label="step.retainedGenerationId === take.id ? `Prise ${takes.length - index} retenue` : `Retenir la prise ${takes.length - index}`"
+              :title="step.retainedGenerationId === take.id ? 'Prise retenue' : 'Retenir cette prise'" @click="emit('retain', take.id)">
+              <UiIcon name="check" />
+            </button>
           </div>
+          <RouterLink :to="`/p/${projectId}/generation/${take.id}`" class="take-open">Ouvrir la prise</RouterLink>
           <p v-if="take.error" class="detail-error">{{ take.error }}</p>
         </div>
       </div>
@@ -148,14 +152,18 @@ function choose(picked: PickerIngredient, asset?: Asset) {
 .step-chip :deep(.action svg) { width: 14px; }
 .chip-name { background: transparent; border: 0; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; padding: .3rem; font-size: .8125rem; }
 .step-card details textarea { margin-top: .45rem; }
-.takes { display: grid; grid-template-columns: repeat(auto-fill,minmax(min(100%,9rem),1fr)); gap: .5rem; margin-top: .5rem; }
+.takes { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 11rem), 1fr)); align-items: start; gap: .75rem; margin-top: .5rem; }
 .take { min-width: 0; display: grid; align-content: start; gap: .3rem; font-size: .8125rem; }
-.take > button { display: grid; gap: .3rem; padding: .3rem; text-align: start; }
-.take > button[aria-pressed="true"] { outline: 2px solid #fff; }
-.take > button:disabled { opacity: 1; background: var(--color-canvas); }
-.take-links { display: flex; flex-wrap: wrap; align-items: center; gap: .2rem .7rem; }
-.link-btn { display: inline-flex; align-items: center; gap: .3rem; padding: .1rem 0; background: transparent; color: var(--color-ink); font-size: .8125rem; }
-.link-btn:hover:not(:disabled) { background: transparent; text-decoration: underline; }
-.link-btn svg { width: 14px; height: 14px; }
+.take-frame { position: relative; border-radius: 14px; }
+.take.retained .take-frame { outline: 2px solid #fff; outline-offset: 2px; }
+.take-play { display: block; width: 100%; padding: 0; background: transparent; border-radius: 14px; text-align: start; }
+.take-play:hover:not(:disabled) { background: transparent; opacity: .9; }
+.take-play:disabled { opacity: 1; cursor: default; }
+.retain { position: absolute; top: .55rem; left: 3.1rem; z-index: 2; display: grid; place-items: center; width: 24px; min-height: 24px; padding: 0; border-radius: 50%; background: var(--color-glass); -webkit-backdrop-filter: var(--glass-filter); backdrop-filter: var(--glass-filter); color: #fff; }
+.retain:hover:not(:disabled) { background: rgb(80 80 80 / .85); }
+.retain[aria-pressed="true"] { background: #fff; color: #000; }
+.retain svg { width: 14px; height: 14px; }
+.take-open { color: var(--color-subtle); }
+.take-open:hover { color: var(--color-ink); }
 .generate-step { justify-self: end; }
 </style>

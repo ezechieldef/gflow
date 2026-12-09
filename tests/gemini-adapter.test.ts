@@ -130,3 +130,50 @@ describe('discussion temporaire', () => {
     await expect(adapter.enableTemporaryChat()).resolves.toBe(false)
   })
 })
+
+describe('sélection du format', () => {
+  // Reproduit le relevé : pastille « Paysage » (menu « Format ») + pastille « Format ».
+  function ratioPage(current = 'Paysage') {
+    page(INPUT + `<button id="orient">${current}</button><button id="fmt">Format</button><div id="menu"></div>`)
+    const picked: string[] = []
+    document.getElementById('orient')!.addEventListener('click', () => {
+      document.getElementById('menu')!.innerHTML = '<div role="menuitemradio">Paysage (16:9)</div><div role="menuitemradio">Portrait (9:16)</div>'
+      document.querySelectorAll('#menu [role]').forEach(el => el.addEventListener('click', () => picked.push(el.textContent!)))
+    })
+    document.getElementById('fmt')!.addEventListener('click', () => {
+      document.getElementById('menu')!.innerHTML = ['1:1', '9:16', '3:4', '4:3', '16:9'].map(r => `<div role="menuitem">${r}</div>`).join('')
+      document.querySelectorAll('#menu [role]').forEach(el => el.addEventListener('click', () => picked.push(el.textContent!)))
+    })
+    adapter = createGeminiAdapter(document, fast)
+    return picked
+  }
+  it('vidéo 9:16 : ouvre la pastille et choisit « Portrait (9:16) »', async () => {
+    const picked = ratioPage()
+    await expect(adapter.selectRatio('video', '9:16')).resolves.toBe(true)
+    expect(picked).toEqual(['Portrait (9:16)'])
+  })
+  it('vidéo 16:9 : la pastille indique déjà Paysage, aucun clic', async () => {
+    const picked = ratioPage('Paysage')
+    await expect(adapter.selectRatio('video', '16:9')).resolves.toBe(true)
+    expect(picked).toEqual([])
+    expect(document.getElementById('menu')!.innerHTML).toBe('')
+  })
+  it('vidéo 16:9 alors que la pastille indique Portrait : choisit Paysage', async () => {
+    const picked = ratioPage('Portrait')
+    await expect(adapter.selectRatio('video', '16:9')).resolves.toBe(true)
+    expect(picked).toEqual(['Paysage (16:9)'])
+  })
+  it('image 3:4 : passe par la pastille « Format » et choisit exactement 3:4', async () => {
+    const picked = ratioPage()
+    await expect(adapter.selectRatio('image', '3:4')).resolves.toBe(true)
+    expect(picked).toEqual(['3:4'])
+  })
+  it('image 9:16 ne confond pas avec 16:9', async () => {
+    const picked = ratioPage()
+    await expect(adapter.selectRatio('image', '9:16')).resolves.toBe(true)
+    expect(picked).toEqual(['9:16'])
+  })
+  it('renvoie false quand le sélecteur de format est absent', async () => {
+    await expect(adapter.selectRatio('video', '9:16')).resolves.toBe(false)
+  })
+})
