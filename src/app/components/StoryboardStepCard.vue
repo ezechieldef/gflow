@@ -6,6 +6,7 @@ import { useWorkspace } from '../stores/workspace'
 import type { PickerIngredient } from './ingredient-picker-types'
 import IngredientPicker from './IngredientPicker.vue'
 import MediaCard from './MediaCard.vue'
+import VideoLightbox from './VideoLightbox.vue'
 import UiBadge from './ui/UiBadge.vue'
 import UiButton from './ui/UiButton.vue'
 import UiDialog from './ui/UiDialog.vue'
@@ -35,6 +36,7 @@ const characters = computed(() => !pickerType.value || pickerType.value === 'cha
 const assets = computed(() => repo.listAssets(props.projectId).filter(asset => !pickerType.value || pickerType.value === asset.type))
 const sources = computed(() => !pickerType.value || pickerType.value === 'step' ? props.steps.filter(step => step.position < props.step.position)
   .map(step => ({ id: step.id, label: `${step.position}. ${step.name}`, assetId: repo.editing.retainedAsset(step)?.id })) : undefined)
+const playing = ref<{ assetId: string; label: string } | null>(null)
 const working = computed(() => props.takes.some(take => take.status === 'en_cours' || take.status === 'en_attente'))
 
 function save(changes: Partial<StepDraft>) {
@@ -116,7 +118,10 @@ function choose(picked: PickerIngredient, asset?: Asset) {
             <MediaCard :asset-id="take.assetId" :status="take.status" :ratio="take.settings.ratio" type="video" :label="`Prise ${takes.length - index}`" mode="compact" />
             <UiBadge v-if="step.retainedGenerationId === take.id" tone="success">Retenue</UiBadge>
           </button>
-          <RouterLink :to="`/p/${projectId}/generation/${take.id}`">Ouvrir la prise</RouterLink>
+          <div class="take-links">
+            <button v-if="take.assetId && take.status === 'terminée'" type="button" class="link-btn" data-test="take-fullscreen" :aria-label="`Lire la prise ${takes.length - index} en plein écran`" @click="playing = { assetId: take.assetId, label: `${step.name} — prise ${takes.length - index}` }"><UiIcon name="expand" /> Plein écran</button>
+            <RouterLink :to="`/p/${projectId}/generation/${take.id}`">Ouvrir la prise</RouterLink>
+          </div>
           <p v-if="take.error" class="detail-error">{{ take.error }}</p>
         </div>
       </div>
@@ -125,6 +130,7 @@ function choose(picked: PickerIngredient, asset?: Asset) {
     <UiButton class="generate-step" variant="primary" :disabled="working || !!preparation.error" @click="emit('generate', override ?? undefined)">
       {{ takes.length ? 'Relancer' : 'Générer' }}
     </UiButton>
+    <VideoLightbox v-if="playing" :asset-id="playing.assetId" :label="playing.label" @close="playing = null" />
     <UiDialog v-if="slot !== null" title="Ingrédient de l’étape" @close="slot = null">
       <IngredientPicker :characters="characters" :assets="assets" :steps="sources" single @select="choose" />
     </UiDialog>
@@ -147,5 +153,9 @@ function choose(picked: PickerIngredient, asset?: Asset) {
 .take > button { display: grid; gap: .3rem; padding: .3rem; text-align: start; }
 .take > button[aria-pressed="true"] { outline: 2px solid #fff; }
 .take > button:disabled { opacity: 1; background: var(--color-canvas); }
+.take-links { display: flex; flex-wrap: wrap; align-items: center; gap: .2rem .7rem; }
+.link-btn { display: inline-flex; align-items: center; gap: .3rem; padding: .1rem 0; background: transparent; color: var(--color-ink); font-size: .8125rem; }
+.link-btn:hover:not(:disabled) { background: transparent; text-decoration: underline; }
+.link-btn svg { width: 14px; height: 14px; }
 .generate-step { justify-self: end; }
 </style>
