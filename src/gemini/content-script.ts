@@ -12,7 +12,7 @@ async function run(task: GenTask) {
     step = 'selectMode'; await send({ t: 'progress', step }); await adapter.selectMode(task.kind)
     step = 'attachFiles'; await send({ t: 'progress', step }); await adapter.attachFiles(files)
     step = 'typePrompt'; await send({ t: 'progress', step }); await adapter.typePrompt(task.prompt)
-    step = 'send'; await send({ t: 'progress', step }); await adapter.send()
+    step = 'send'; await send({ t: 'progress', step }); await adapter.send(files.some(file => file.type.startsWith('video/')) ? 120_000 : undefined)
     step = 'awaitOutcome'; await send({ t: 'progress', step })
     const out = await adapter.awaitOutcome(task.kind, task.timeoutMs)
     if (!out.ok) return send({ t: 'error', code: out.code, message: out.message })

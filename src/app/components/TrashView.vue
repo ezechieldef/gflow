@@ -12,7 +12,7 @@ const ws = useWorkspace()
 const tick = ref(0)
 const items = computed(() => (tick.value, ws.repos!.listTrash(props.projectId)))
 const confirming = ref(false)
-const KIND = { asset: 'Fichier', character: 'Personnage', scene: 'Scène', generation: 'Génération', project: 'Projet' } as const
+const KIND = { asset: 'Fichier', character: 'Personnage', storyboard: 'Storyboard', montage: 'Montage', generation: 'Génération', project: 'Projet' } as const
 
 async function restore(kind: keyof typeof KIND, id: string) {
   await ws.repos!.restore(kind, id)

@@ -17,7 +17,7 @@ async function mk(section = 'all') {
 describe('ProjectView', () => {
   it('affiche la barre latérale façon Flow et la barre de prompt', async () => {
     const { w } = await mk()
-    for (const label of ['Tout', 'Personnages', 'Scènes', 'Générations', 'Importations']) expect(w.get('nav').text()).toContain(label)
+    for (const label of ['Tout', 'Personnages', 'Storyboards', 'Montages', 'Générations', 'Importations']) expect(w.get('nav').text()).toContain(label)
     expect(w.find('[data-test=generate]').exists()).toBe(true)
   })
   it('générer crée une génération visible dans le panneau des tâches', async () => {

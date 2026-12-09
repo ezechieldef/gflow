@@ -4,12 +4,12 @@ import { setupApp, PNG } from './ui-helpers'
 import GenerationView from '../src/app/views/GenerationView.vue'
 import TrashView from '../src/app/components/TrashView.vue'
 
-async function mk(opts: { status?: string; width?: number; height?: number } = {}) {
+async function mk(opts: { status?: string; width?: number; height?: number; video?: boolean } = {}) {
   const app = await setupApp()
   const p = app.repos.createProject('P')
-  const a = await app.repos.addAsset({ projectId: p.id, type: 'image', mime: 'image/png', origin: 'generation', ext: 'png', width: opts.width ?? 1080, height: opts.height ?? 1920 }, PNG)
+  const a = await app.repos.addAsset({ projectId: p.id, type: opts.video ? 'video' : 'image', mime: opts.video ? 'video/mp4' : 'image/png', origin: 'generation', ext: opts.video ? 'mp4' : 'png', duration: opts.video ? 8 : undefined, width: opts.width ?? 1080, height: opts.height ?? 1920 }, PNG)
   const c = app.repos.createCharacter(p.id, 'Sandrine')
-  const g = app.repos.createGeneration({ projectId: p.id, type: 'image', prompt: 'Une rue', finalPrompt: 'PROMPT FINAL\nGénère une image 9:16', settings: { ratio: '9:16' } }, [{ type: 'character', refId: c.id }])
+  const g = app.repos.createGeneration({ projectId: p.id, type: opts.video ? 'video' : 'image', prompt: 'Une rue', finalPrompt: 'PROMPT FINAL\nGénère une image 9:16', settings: { ratio: '9:16' } }, [{ type: 'character', refId: c.id }])
   app.repos.updateGeneration(g.id, { status: (opts.status ?? 'terminée') as any, assetId: a.id, error: opts.status === 'échec' ? 'Gemini a refusé : x' : null })
   await app.router.push(`/p/${p.id}/generation/${g.id}`)
   const w = mount(GenerationView, { global: { plugins: [...app.plugins] } })
@@ -56,13 +56,15 @@ describe('GenerationView', () => {
     const c = repos.listCharacters(p.id).find(x => x.name === 'Nouvelle')!
     expect(c.portraitAssetId).toBe(a.id)
   })
-  it('Promouvoir en scène crée la scène avec cet asset', async () => {
-    const { w, repos, p, a } = await mk()
-    await w.get('[data-test=promote-scene]').trigger('click')
-    await w.get('[data-test=promote-name]').setValue('Ruelle')
-    await w.get('[data-test=promote-ok]').trigger('click')
+  it('ajoute la vidéo à un nouveau montage depuis sa génération', async () => {
+    const { w, repos, p, a } = await mk({ video: true })
+    await w.get('[data-test=add-to-montage]').trigger('click')
+    await w.get('[aria-label="Nom du montage"]').setValue('Ruelle')
+    await w.get('[role=dialog] button:last-child').trigger('click')
     await flushPromises()
-    expect(repos.listScenes(p.id)[0]).toMatchObject({ name: 'Ruelle', assetId: a.id })
+    const item = repos.editing.listMontages(p.id)[0]
+    expect(item).toMatchObject({ name: 'Ruelle', ratio: '9:16' })
+    expect(repos.editing.listClips(item.id)[0]).toMatchObject({ assetId: a.id, trimStart: 0, trimEnd: 8, speed: 1 })
   })
   it('Télécharger déclenche un téléchargement', async () => {
     const { w } = await mk()
@@ -76,7 +78,9 @@ describe('GenerationView', () => {
   })
   it('Supprimer un asset utilisé affiche les usages avant de déplacer en corbeille', async () => {
     const { w, repos, p, a } = await mk()
-    repos.createScene(p.id, { name: 'Ruelle', description: '', assetId: a.id })
+    const board = repos.editing.createStoryboard(p.id, 'Ruelle')
+    const step = repos.editing.addStep(board)
+    repos.editing.updateStep(step, { name: 'Plan', prompt: '', duration: null, ingredients: [{ type: 'image', refId: a.id }] })
     await w.get('[data-test=delete]').trigger('click')
     expect(w.get('[role=dialog]').text()).toContain('Ruelle')
     expect(repos.getAsset(a.id)).not.toBeNull()

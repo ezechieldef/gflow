@@ -1,9 +1,9 @@
 import { describe, it, expect } from 'vitest'
-import { buildPrompt, type PromptInput } from '../src/prompt/build-prompt'
-import type { Character, Scene, Asset } from '../src/storage/types'
+import { buildPrompt } from '../src/prompt/build-prompt'
+import type { Character, Asset } from '../src/storage/types'
 
 const sandrine = { id: 'c1', name: 'Sandrine', infos: 'Femme de 30 ans, robe jaune', voice: 'Voix douce et grave', portraitAssetId: 'a1', bodyAssetId: 'a2' } as Character
-const cour = { id: 's1', name: 'Cour de la maison', description: 'Une cour poussiéreuse au crépuscule', assetId: 'a3' } as Scene
+const cour = { type: 'asset', asset: { id: 'a3', type: 'video' } as Asset, label: 'Cour de la maison' } as const
 const base = { text: 'Elle marche vers la porte.', kind: 'video', ratio: '16:9' } as const
 
 describe('buildPrompt', () => {
@@ -14,12 +14,11 @@ describe('buildPrompt', () => {
     expect(r.finalPrompt).toContain('Voix douce et grave')
     expect(r.attachments).toEqual([{ assetId: 'a1', label: 'Sandrine (portrait)' }, { assetId: 'a2', label: 'Sandrine (corps)' }])
   })
-  it('scène → Image 3 et description', () => {
+  it('vidéo → Vidéo 3', () => {
     const r = buildPrompt({ ...base, ingredients: [
       { type: 'character', character: sandrine, hasPortrait: true, hasBody: true },
-      { type: 'scene', scene: cour }] })
-    expect(r.finalPrompt).toContain('Image 3 : scène “Cour de la maison”')
-    expect(r.finalPrompt).toContain('Une cour poussiéreuse au crépuscule')
+      cour] })
+    expect(r.finalPrompt).toContain('Vidéo 3 : Cour de la maison')
     expect(r.attachments[2].assetId).toBe('a3')
   })
   it('personnage sans corps → une seule image', () => {
@@ -28,7 +27,7 @@ describe('buildPrompt', () => {
     expect(r.finalPrompt).not.toContain('(corps)')
   })
   it('texte utilisateur après les blocs, consigne de format en dernière ligne', () => {
-    const r = buildPrompt({ ...base, kind: 'image', ratio: '9:16', ingredients: [{ type: 'scene', scene: cour }] })
+    const r = buildPrompt({ ...base, kind: 'image', ratio: '9:16', ingredients: [cour] })
     expect(r.finalPrompt.indexOf('Elle marche')).toBeGreaterThan(r.finalPrompt.indexOf('Cour de la maison'))
     expect(r.finalPrompt.trim().split('\n').pop()).toBe('Génère une image 9:16')
   })
@@ -41,7 +40,7 @@ describe('buildPrompt', () => {
     expect(r.attachments).toEqual([])
   })
   it('texte vide + ingrédients → valide', () => {
-    const r = buildPrompt({ ...base, text: '', ingredients: [{ type: 'scene', scene: cour }] })
+    const r = buildPrompt({ ...base, text: '', ingredients: [cour] })
     expect(r.finalPrompt).toContain('Génère une vidéo 16:9')
   })
   it('asset importé → label fourni', () => {

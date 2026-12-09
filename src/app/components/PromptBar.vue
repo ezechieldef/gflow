@@ -1,12 +1,13 @@
 <script setup lang="ts">
 import { computed, nextTick, ref, useId, useTemplateRef } from 'vue'
 import { buildPrompt } from '../../prompt/build-prompt'
-import type { Asset, Character, Ingredient, MediaKind, Ratio, Scene } from '../../storage/types'
+import type { Asset, Character, Ingredient, MediaKind, Ratio } from '../../storage/types'
 import { resolveIngredients } from '../services/ingredients'
 import type { SubmitInput } from '../services/generation-service'
 import { useProject } from '../stores/project'
 import { useWorkspace } from '../stores/workspace'
 import IngredientPicker from './IngredientPicker.vue'
+import type { PickerIngredient } from './ingredient-picker-types'
 import MediaCard from './MediaCard.vue'
 import UiBadge from './ui/UiBadge.vue'
 import UiButton from './ui/UiButton.vue'
@@ -15,13 +16,13 @@ import UiSegmented from './ui/UiSegmented.vue'
 
 const props = defineProps<{
   projectId: string
-  library?: { characters: Character[]; scenes: Scene[]; assets: Asset[] }
+  library?: { characters: Character[]; assets: Asset[] }
 }>()
 const emit = defineEmits<{ submit: [SubmitInput] }>()
 const ws = useWorkspace()
 const proj = props.library ? null : useProject(() => props.projectId)
 const libraryItems = computed(() => props.library ?? {
-  characters: proj!.characters.value, scenes: proj!.scenes.value, assets: proj!.assets.value,
+  characters: proj!.characters.value, assets: proj!.assets.value,
 })
 
 const text = ref('')
@@ -58,10 +59,6 @@ const chips = computed(() => ingredients.value.map((ingredient, index) => {
     const character = repo.getCharacter(refId)
     return { index, label: character?.name ?? '?', assetId: character?.portraitAssetId ?? character?.bodyAssetId }
   }
-  if (type === 'scene') {
-    const scene = repo.getScene(refId)
-    return { index, label: scene?.name ?? '?', assetId: scene?.assetId }
-  }
   const asset = repo.getAsset(refId)
   return { index, label: asset?.path.split('/').pop() ?? '?', assetId: asset?.id }
 }))
@@ -79,6 +76,10 @@ function closePicker() {
 }
 function onPickerToggle(event: Event) {
   if ((event as ToggleEvent).newState === 'closed') picking.value = false
+}
+
+function updateIngredients(items: PickerIngredient[]) {
+  ingredients.value = items.filter((item): item is Ingredient => item.type !== 'step')
 }
 
 function generate() {
@@ -103,7 +104,7 @@ defineExpose({
 <template>
   <div class="composer">
     <div :id="pickerId" ref="picker" class="ingredient-popover" popover="auto" @toggle="onPickerToggle">
-      <IngredientPicker v-if="picking" v-model="ingredients" v-bind="libraryItems" />
+      <IngredientPicker v-if="picking" :model-value="ingredients" v-bind="libraryItems" @update:model-value="updateIngredients" />
     </div>
     <div class="compose-main">
       <UiButton data-test="plus" variant="icon" title="Ajouter des ingrédients" aria-label="Ajouter des ingrédients" :aria-expanded="picking" :aria-controls="pickerId" @click="togglePicker">

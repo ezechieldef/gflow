@@ -1,6 +1,8 @@
 # Atelier
 
-Outil local (extension Chrome MV3 + app Vue 3) pour organiser projets, personnages, scènes et générations, en déléguant chaque génération image/vidéo à **gemini.google.com** dans votre Chrome connecté.
+Outil local (extension Chrome MV3 + app Vue 3) pour organiser projets, personnages, storyboards, montages et générations, en déléguant chaque génération image/vidéo à **gemini.google.com** dans votre Chrome connecté.
+
+Les storyboards se partagent en JSON et les montages s’exportent localement en MP4 (H.264 et AAC) dans le dossier `exports/` du projet. À la première ouverture d’une base antérieure, Atelier supprime les anciennes fiches Scène et conserve leurs médias.
 
 Spec : `docs/specs/2026-12-09-atelier-design.md` · Plan : `docs/superpowers/plans/2026-12-09-atelier.md`
 

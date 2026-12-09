@@ -3,7 +3,7 @@ import UiIcon from './ui/UiIcon.vue'
 defineProps<{ projectId: string; section: string; collapsed: boolean }>()
 
 const items = [
-  ['all', 'Tout', 'gallery'], ['characters', 'Personnages', 'person'], ['scenes', 'Scènes', 'scene'],
+  ['all', 'Tout', 'gallery'], ['characters', 'Personnages', 'person'], ['storyboards', 'Storyboards', 'storyboard'], ['montages', 'Montages', 'montage'],
   ['generations', 'Générations', 'spark'], ['imports', 'Importations', 'upload'], ['trash', 'Corbeille', 'trash'],
 ] as const
 </script>

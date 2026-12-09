@@ -1,4 +1,4 @@
-import type { Asset, Character, MediaKind, Ratio, Scene } from '../storage/types'
+import type { Asset, Character, MediaKind, Ratio } from '../storage/types'
 
 export interface PromptInput {
   text: string
@@ -7,17 +7,15 @@ export interface PromptInput {
   durationSec?: number
   ingredients: (
     | { type: 'character'; character: Character; hasPortrait: boolean; hasBody: boolean }
-    | { type: 'scene'; scene: Scene }
     | { type: 'asset'; asset: Asset; label: string }
   )[]
 }
 
-export interface Attachment { assetId: string; label: string }
+export interface Attachment { assetId: string; label: string; kind?: MediaKind }
 
 export function buildPrompt(input: PromptInput): { finalPrompt: string; attachments: Attachment[] } {
   const attachments: Attachment[] = []
   const details: string[] = []
-  const sceneDescriptions: string[] = []
 
   for (const ing of input.ingredients) {
     if (ing.type === 'character') {
@@ -28,19 +26,15 @@ export function buildPrompt(input: PromptInput): { finalPrompt: string; attachme
       if (c.infos.trim()) parts.push(c.infos.trim())
       if (c.voice.trim()) parts.push(`Voix : ${c.voice.trim()}`)
       details.push(parts.join(' — '))
-    } else if (ing.type === 'scene') {
-      const s = ing.scene
-      if (s.assetId) attachments.push({ assetId: s.assetId, label: `scène “${s.name}”` })
-      if (s.description.trim()) sceneDescriptions.push(`Scène “${s.name}” : ${s.description.trim()}`)
     } else {
-      attachments.push({ assetId: ing.asset.id, label: ing.label })
+      attachments.push({ assetId: ing.asset.id, label: ing.label, ...(ing.asset.type === 'video' ? { kind: 'video' } : {}) })
     }
   }
 
   const blocks: string[] = []
   if (attachments.length)
-    blocks.push(attachments.map((a, i) => `Image ${i + 1} : ${a.label}.`).join(' '))
-  blocks.push(...details, ...sceneDescriptions)
+    blocks.push(attachments.map((a, i) => `${a.kind === 'video' ? 'Vidéo' : 'Image'} ${i + 1} : ${a.label}.`).join(' '))
+  blocks.push(...details)
   if (input.text.trim()) blocks.push(input.text.trim())
   blocks.push(`Génère ${input.kind === 'image' ? 'une image' : 'une vidéo'} ${input.ratio}`)
 

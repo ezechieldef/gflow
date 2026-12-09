@@ -7,12 +7,12 @@ export interface Project { id: string; name: string; createdAt: number; updatedA
 export interface Asset {
   id: string; projectId: string; type: MediaKind; path: string; mime: string
   width: number | null; height: number | null; duration: number | null
-  origin: 'import' | 'generation'; createdAt: number
+  origin: 'import' | 'generation' | 'montage'; createdAt: number
 }
 export interface NewAsset {
-  projectId: string; type: MediaKind; mime: string; origin: 'import' | 'generation'
+  projectId: string; type: MediaKind; mime: string; origin: 'import' | 'generation' | 'montage'
   ext: string; width?: number; height?: number; duration?: number
-  /** Dossier relatif au projet ; défaut : imports | generations selon l'origine. */
+  /** Dossier relatif au projet ; défaut : imports | generations | exports selon l'origine. */
   folder?: string
   /** Nom de fichier ; défaut : <id>.<ext>. */
   fileName?: string
@@ -22,19 +22,32 @@ export interface Character {
   portraitAssetId: string | null; bodyAssetId: string | null; favorite: number; createdAt: number
 }
 export interface CharacterImage { id: string; characterId: string; kind: ImageKind; assetId: string; createdAt: number }
-export interface Scene { id: string; projectId: string; name: string; description: string; assetId: string | null; createdAt: number }
-export interface Ingredient { type: 'character' | 'scene' | 'asset'; refId: string }
+export interface Ingredient { type: 'character' | 'asset'; refId: string }
 export interface GenSettings { ratio: Ratio; [k: string]: unknown }
 export interface NewGeneration {
   projectId: string; type: MediaKind; prompt: string; finalPrompt: string; settings: GenSettings
-  targetCharacterId?: string; targetKind?: ImageKind
+  targetCharacterId?: string; targetKind?: ImageKind; storyboardStepId?: string
 }
 export interface Generation {
   id: string; projectId: string; type: MediaKind; prompt: string; finalPrompt: string; settings: GenSettings
   status: GenStatus; error: string | null; assetId: string | null
   createdAt: number; startedAt: number | null; finishedAt: number | null; geminiUrl: string | null
-  targetCharacterId: string | null; targetKind: ImageKind | null
+  targetCharacterId: string | null; targetKind: ImageKind | null; storyboardStepId: string | null
 }
-export type TrashKind = 'project' | 'asset' | 'character' | 'scene' | 'generation'
+export type TrashKind = 'project' | 'asset' | 'character' | 'generation' | 'storyboard' | 'montage'
 export interface TrashItem { kind: TrashKind; id: string; name: string }
-export interface Usage { kind: 'character' | 'scene' | 'generation'; id: string; name: string }
+export interface Usage { kind: 'character' | 'generation' | 'storyboard' | 'montage'; id: string; name: string }
+
+export interface Storyboard {
+  id: string; projectId: string; name: string; ratio: Ratio; createdAt: number; updatedAt: number
+}
+export interface StoryboardStep {
+  id: string; storyboardId: string; position: number; name: string; prompt: string
+  duration: number | null; retainedGenerationId: string | null; ingredients: StepIngredient[]
+}
+export interface StepIngredient { type: 'character' | 'step' | 'image' | 'video'; refId: string | null }
+export type StepDraft = Pick<StoryboardStep, 'name' | 'prompt' | 'duration' | 'ingredients'>
+export interface Montage extends Storyboard { storyboardId: string | null }
+export interface MontageClip {
+  id: string; montageId: string; position: number; assetId: string; trimStart: number; trimEnd: number; speed: number
+}

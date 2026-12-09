@@ -13,10 +13,7 @@ export async function probeMedia(bytes: Uint8Array, mime: string): Promise<Media
       return info
     }
     if (mime.startsWith('video/')) {
-      const v = await loadVideo(blob)
-      const info = { width: v.videoWidth, height: v.videoHeight, durationSec: v.duration }
-      URL.revokeObjectURL(v.src)
-      return info
+      return await probeVideo(blob)
     }
   } catch {
     /* décodage impossible : dimensions inconnues */
@@ -24,31 +21,30 @@ export async function probeMedia(bytes: Uint8Array, mime: string): Promise<Media
   return {}
 }
 
-function loadVideo(blob: Blob): Promise<HTMLVideoElement> {
-  return new Promise((res, rej) => {
-    const v = document.createElement('video')
-    v.preload = 'metadata'
-    v.muted = true
-    v.onloadedmetadata = () => res(v)
-    v.onerror = () => rej(new Error('vidéo illisible'))
-    v.src = URL.createObjectURL(blob)
+function probeVideo(blob: Blob): Promise<MediaInfo> {
+  return new Promise((resolve, reject) => {
+    const video = document.createElement('video')
+    const url = URL.createObjectURL(blob)
+    const timer = setTimeout(() => finish(new Error('Lecture des métadonnées trop longue')), 8000)
+    function finish(error?: Error) {
+      clearTimeout(timer)
+      video.onloadedmetadata = null
+      video.onerror = null
+      URL.revokeObjectURL(url)
+      video.removeAttribute('src')
+      video.load()
+      if (error) reject(error)
+    }
+    video.preload = 'metadata'
+    video.muted = true
+    video.onloadedmetadata = () => {
+      const info = { width: video.videoWidth, height: video.videoHeight, durationSec: video.duration }
+      finish()
+      resolve(info)
+    }
+    video.onerror = () => finish(new Error('Vidéo illisible'))
+    video.src = url
   })
-}
-
-/** Image (PNG) extraite de la première image d'une vidéo, pour la joindre quand Gemini refuse une vidéo. */
-export async function extractFrame(bytes: Uint8Array, mime: string): Promise<Uint8Array> {
-  const blob = new Blob([bytes as BlobPart], { type: mime })
-  const v = await loadVideo(blob)
-  v.currentTime = 0
-  await new Promise<void>(r => { v.onseeked = () => r(); v.currentTime = Math.min(0.05, v.duration / 2) })
-  const c = document.createElement('canvas')
-  c.width = v.videoWidth
-  c.height = v.videoHeight
-  c.getContext('2d')!.drawImage(v, 0, 0)
-  URL.revokeObjectURL(v.src)
-  const out = await new Promise<Blob | null>(r => c.toBlob(r, 'image/png'))
-  if (!out) throw new Error('extraction de frame impossible')
-  return new Uint8Array(await out.arrayBuffer())
 }
 
 const NUM: Record<Ratio, number> = { '16:9': 16 / 9, '9:16': 9 / 16 }

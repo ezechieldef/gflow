@@ -23,6 +23,25 @@ describe('gemini-adapter', () => {
     expect(input.files?.length).toBe(1)
     expect(input.files?.[0].name).toBe('a.png')
   })
+  it('confie les vidéos au champ compatible avec leur type', async () => {
+    page('<input type="file" accept="image/*" multiple><input type="file" accept="video/*,.mov" multiple>')
+    const clip = new File([new Uint8Array([5, 9])], 'clip.mp4', { type: 'video/mp4' })
+    await adapter.attachFiles([clip])
+    const chosen = document.querySelector<HTMLInputElement>('input[accept^="video"]')!
+    expect(chosen.files?.[0]).toBe(clip)
+  })
+  it('sépare les fichiers si Gemini présente un champ pour chaque média', async () => {
+    page('<input type="file" accept="image/*" multiple><input type="file" accept="video/*">')
+    const image = new File(['a'], 'portrait.png', { type: 'image/png' })
+    const video = new File(['b'], 'prise.webm', { type: 'video/webm' })
+    await adapter.attachFiles([image, video])
+    expect(document.querySelector<HTMLInputElement>('input[accept^="image"]')!.files?.[0]).toBe(image)
+    expect(document.querySelector<HTMLInputElement>('input[accept^="video"]')!.files?.[0]).toBe(video)
+  })
+  it('ignore la vidéo jointe lorsque le résultat est encore absent', async () => {
+    page(INPUT + '<video src="blob:aperçu"></video>')
+    expect(await adapter.awaitOutcome('video', 20)).toMatchObject({ ok: false })
+  })
   it('typePrompt met le texte et déclenche input', async () => {
     let fired = 0
     const ed = document.querySelector('[data-test-id=prompt-input]')!

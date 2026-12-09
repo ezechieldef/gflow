@@ -15,7 +15,7 @@ export const SELECTORS = {
   menuItems: ['[role="menuitem"]', '[role="menuitemcheckbox"]'],
   response: ['[data-test-id="model-response"]'],
   image: ['[data-test-id="model-response"] img[src*="gg-dl"]', '[data-test-id="model-response"] img[src*="googleusercontent"]'],
-  video: ['[data-test-id="model-response"] video[src]', 'video[src]'],
+  video: ['[data-test-id="model-response"] video'],
 }
 
 /** Noms d'icônes (ligatures Material) de la barre d'actions, collés en fin de texte de la réponse. */
@@ -116,23 +116,36 @@ export function createGeminiAdapter(doc: Document, opts: AdapterOptions = {}) {
     async attachFiles(files: File[]): Promise<void> {
       if (files.length === 0) return
       // Relevé : les <input type=file> existent déjà dans la page (pas besoin d'ouvrir le menu d'import).
-      const pickFileInput = () => {
-        const all = findAll(SELECTORS.fileInput) as HTMLInputElement[]
-        return all.find(i => i.multiple && !i.accept) ?? all.find(i => i.multiple) ?? all[0] ?? null
+      const accepts = (input: HTMLInputElement, file: File) => {
+        const types = input.accept.toLowerCase().split(',').map(token => token.trim()).filter(Boolean)
+        return !types.length || types.some(type => type.startsWith('.') ? file.name.toLowerCase().endsWith(type)
+          : type.endsWith('/*') ? file.type.startsWith(type.slice(0, -1)) : type === file.type)
       }
-      let input: HTMLInputElement | null = pickFileInput()
-      if (!input) {
-        find(SELECTORS.plusMenu)?.click()
+      const matchingInput = (group: File[]): HTMLInputElement | null => {
+        const candidates = (findAll(SELECTORS.fileInput) as HTMLInputElement[])
+          .filter(input => !input.disabled && (group.length === 1 || input.multiple) && group.every(file => accepts(input, file)))
+        return candidates.find(input => input.multiple && !input.accept) ?? candidates[0] ?? null
+      }
+      let pending = [...files]
+      while (pending.length) {
+        const choose = () => matchingInput(pending) ?? matchingInput([pending[0]])
+        let input = choose()
+        if (!input) {
+          find(SELECTORS.plusMenu)?.click()
+          await human()
+          findAll(SELECTORS.menuItems).find(e => TEXTS.uploadItem.test(textOf(e)))?.click()
+          input = await waitFor(choose, 3000)
+        }
+        if (!input) throw new AdapterError('interface', `Gemini ne propose aucun champ pour joindre « ${pending[0].name} ».`, 'attachFiles')
+        const mismatch = input.multiple ? pending.findIndex(file => !accepts(input, file)) : 1
+        const group = pending.slice(0, mismatch < 0 ? pending.length : mismatch)
+        const dt = new DataTransfer()
+        group.forEach(file => dt.items.add(file))
+        input.files = dt.files
+        input.dispatchEvent(new Event('change', { bubbles: true }))
+        pending = pending.slice(group.length)
         await human()
-        findAll(SELECTORS.menuItems).find(e => TEXTS.uploadItem.test(textOf(e)))?.click()
-        input = await waitFor(pickFileInput, 3000)
       }
-      if (!input) throw new AdapterError('interface', 'Interface Gemini non reconnue : import de fichiers introuvable.', 'attachFiles')
-      const dt = new DataTransfer()
-      files.forEach(f => dt.items.add(f))
-      input.files = dt.files
-      input.dispatchEvent(new Event('change', { bubbles: true }))
-      await human()
     },
 
     async typePrompt(text: string): Promise<void> {
@@ -155,11 +168,11 @@ export function createGeminiAdapter(doc: Document, opts: AdapterOptions = {}) {
       await human()
     },
 
-    async send(): Promise<void> {
+    async send(timeoutMs = 5000): Promise<void> {
       const btn = await waitFor(() => {
         const b = find<HTMLButtonElement>(SELECTORS.send)
         return b && !b.disabled && b.getAttribute('aria-disabled') !== 'true' ? b : null
-      }, 5000)
+      }, timeoutMs)
       if (!btn) throw new AdapterError('interface', 'Interface Gemini non reconnue : bouton d’envoi introuvable ou inactif.', 'send')
       btn.click()
       await human()
@@ -170,7 +183,7 @@ export function createGeminiAdapter(doc: Document, opts: AdapterOptions = {}) {
         const sels = kind === 'image' ? SELECTORS.image : SELECTORS.video
         for (const s of sels) {
           const el = doc.querySelector<HTMLElement>(s)
-          const url = el && ((el as HTMLImageElement | HTMLVideoElement).currentSrc || el.getAttribute('src'))
+          const url = el && ((el as HTMLImageElement | HTMLVideoElement).currentSrc || el.getAttribute('src') || el.querySelector('source')?.getAttribute('src'))
           if (url) return { ok: true, media: { url } }
         }
         const text = responseText()

@@ -77,24 +77,26 @@ describe('générations', () => {
     const p = repos.createProject('P')
     const g = repos.createGeneration(
       { projectId: p.id, type: 'video', prompt: 'x', finalPrompt: 'y', settings: { ratio: '16:9' } },
-      [{ type: 'scene', refId: 's' }, { type: 'character', refId: 'c' }],
+      [{ type: 'asset', refId: 'a' }, { type: 'character', refId: 'c' }],
     )
     expect(g.status).toBe('en_attente')
-    expect(repos.listIngredients(g.id).map(i => i.refId)).toEqual(['s', 'c'])
+    expect(repos.listIngredients(g.id).map(i => i.refId)).toEqual(['a', 'c'])
     repos.updateGeneration(g.id, { status: 'échec', error: 'refus' })
     expect(repos.getGeneration(g.id)).toMatchObject({ status: 'échec', error: 'refus' })
   })
 })
 
 describe('usages', () => {
-  it('assetUsages liste personnage, scène et génération', async () => {
+  it('assetUsages liste personnage, storyboard et génération', async () => {
     const p = repos.createProject('P')
     const a = await img(p.id)
     const c = repos.createCharacter(p.id, 'Sandrine')
     repos.setCharacterImage(c.id, 'portrait', a.id)
-    const s = repos.createScene(p.id, { name: 'Cour', description: '', assetId: a.id })
+    const board = repos.editing.createStoryboard(p.id, 'Cour')
+    const step = repos.editing.addStep(board)
+    repos.editing.updateStep(step, { name: 'Plan', prompt: '', duration: null, ingredients: [{ type: 'image', refId: a.id }] })
     const g = repos.createGeneration({ projectId: p.id, type: 'video', prompt: '', finalPrompt: '', settings: { ratio: '16:9' } }, [{ type: 'asset', refId: a.id }])
     const kinds = repos.assetUsages(a.id).map(u => `${u.kind}:${u.id}`).sort()
-    expect(kinds).toEqual([`character:${c.id}`, `generation:${g.id}`, `scene:${s.id}`].sort())
+    expect(kinds).toEqual([`character:${c.id}`, `generation:${g.id}`, `storyboard:${board}`].sort())
   })
 })

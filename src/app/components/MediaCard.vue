@@ -15,7 +15,7 @@ const props = defineProps<{
   status?: GenStatus
   label?: string
   mode?: 'compact' | 'viewer' | 'chip' | 'cover'
-  placeholder?: 'person' | 'scene' | 'folder'
+  placeholder?: 'person' | 'folder'
 }>()
 const ws = useWorkspace()
 const asset = computed(() => props.asset ?? (props.assetId ? ws.repos?.getAsset(props.assetId) : null))

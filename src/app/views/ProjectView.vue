@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
+import ConfirmDialog from '../components/ConfirmDialog.vue'
 import MediaCard from '../components/MediaCard.vue'
 import UiBadge from '../components/ui/UiBadge.vue'
 import UiButton from '../components/ui/UiButton.vue'
@@ -11,9 +12,11 @@ import PromptBar from '../components/PromptBar.vue'
 import AppShell from '../components/AppShell.vue'
 import TaskPanel from '../components/TaskPanel.vue'
 import NewCharacterDialog from '../components/NewCharacterDialog.vue'
-import NewSceneDialog from '../components/NewSceneDialog.vue'
+import EditingList from '../components/EditingList.vue'
 import TrashView from '../components/TrashView.vue'
 import { useProject } from '../stores/project'
+import { useWorkspace } from '../stores/workspace'
+import { assetTrashMessage } from '../services/asset-usage'
 import { useTasks } from '../stores/tasks'
 import type { SubmitInput } from '../services/generation-service'
 
@@ -22,14 +25,27 @@ const pid = computed(() => String(route.params.pid))
 const section = computed(() => String(route.params.section ?? 'all'))
 const proj = useProject(() => pid.value)
 const tasks = useTasks()
+const repo = useWorkspace().repos!
 const error = ref<string | null>(null)
 const notice = ref<string | null>(null)
-const dialog = ref<'character' | 'scene' | null>(null)
+const deletingAsset = ref<string | null>(null)
+const deleteMessage = computed(() => assetTrashMessage(
+  deletingAsset.value ? repo.assetUsages(deletingAsset.value) : [], 'Déplacer ce fichier dans la corbeille ?',
+))
+async function trashMedia() {
+  const id = deletingAsset.value
+  if (!id) return
+  deletingAsset.value = null
+  error.value = null
+  try { await repo.trashAsset(id); proj.refresh() }
+  catch (e) { error.value = (e as Error).message }
+}
+const dialog = ref(false)
 const router = useRouter()
-function created(kind: 'character' | 'scene', id: string) {
-  dialog.value = null
+function created(id: string) {
+  dialog.value = false
   proj.refresh()
-  void router.push(`/p/${pid.value}/${kind}/${id}`)
+  void router.push(`/p/${pid.value}/character/${id}`)
 }
 
 async function onSubmit(input: SubmitInput) {
@@ -59,9 +75,9 @@ const filters = [['all', 'Tout'], ['image', 'Images'], ['video', 'Vidéos']] as 
 const filter = ref<MediaKind | 'all'>('all')
 const order = ref<'recent' | 'oldest'>('recent')
 const library = computed(() => ({
-  characters: proj.characters.value, scenes: proj.scenes.value, assets: proj.assets.value,
+  characters: proj.characters.value, assets: proj.assets.value,
 }))
-const imports = computed(() => proj.assets.value.filter(a => a.origin === 'import'))
+const imports = computed(() => proj.assets.value.filter(a => a.origin === 'import' || a.origin === 'montage'))
 const galleryItems = computed(() => [
   ...(show('generations') ? proj.generations.value : []),
   ...(show('imports') ? imports.value : []),
@@ -135,11 +151,15 @@ async function retry(id: string) {
           <div v-if="importedMedia.length" class="media-columns import-media">
             <div v-for="a in importedMedia" :key="a.id" class="gallery-tile" data-test="import-card">
               <MediaCard :asset="a" :label="a.path.split('/').pop()" />
+              <div class="row justify-between flex-wrap media-actions">
+                <UiBadge v-if="a.origin === 'montage'">Export montage</UiBadge>
+                <UiButton variant="icon" :aria-label="`Supprimer ${a.path.split('/').pop()}`" @click="deletingAsset = a.id"><UiIcon name="trash" /></UiButton>
+              </div>
             </div>
           </div>
         </section>
         <section v-if="show('characters')" aria-label="Personnages">
-          <div class="section-header"><h2>Personnages</h2><UiButton data-test="new-character" @click="dialog = 'character'">+ Nouveau personnage</UiButton></div>
+          <div class="section-header"><h2>Personnages</h2><UiButton data-test="new-character" @click="dialog = true">+ Nouveau personnage</UiButton></div>
           <p v-if="!proj.characters.value.length" class="gallery-empty"><UiIcon name="person" /> Aucun personnage pour l’instant.</p>
           <div v-else class="media-columns">
             <router-link v-for="c in proj.characters.value" :key="c.id" :to="`/p/${pid}/character/${c.id}`" class="gallery-tile media-link">
@@ -147,21 +167,13 @@ async function retry(id: string) {
             </router-link>
           </div>
         </section>
-        <section v-if="show('scenes')" aria-label="Scènes">
-          <div class="section-header"><h2>Scènes</h2><UiButton data-test="new-scene" @click="dialog = 'scene'">+ Nouvelle scène</UiButton></div>
-          <p v-if="!proj.scenes.value.length" class="gallery-empty"><UiIcon name="scene" /> Aucune scène pour l’instant.</p>
-          <div v-else class="media-columns">
-            <router-link v-for="s in proj.scenes.value" :key="s.id" :to="`/p/${pid}/scene/${s.id}`" class="gallery-tile media-link">
-              <MediaCard :asset-id="s.assetId" :label="s.name" placeholder="scene" />
-            </router-link>
-          </div>
-        </section>
+        <EditingList v-if="section === 'storyboards' || section === 'montages'" :key="pid + section" :project-id="pid" :kind="section" />
         <TrashView v-if="section === 'trash'" :project-id="pid" @changed="proj.refresh()" />
       </div>
       <p v-else class="content muted">Projet introuvable.</p>
 
-      <NewCharacterDialog v-if="dialog === 'character'" :project-id="pid" @created="created('character', $event)" @close="dialog = null" />
-      <NewSceneDialog v-if="dialog === 'scene'" :project-id="pid" @created="created('scene', $event)" @close="dialog = null" />
+      <ConfirmDialog v-if="deletingAsset" :message="deleteMessage" confirm-label="Supprimer" @cancel="deletingAsset = null" @confirm="trashMedia" />
+      <NewCharacterDialog v-if="dialog" :project-id="pid" @created="created" @close="dialog = false" />
 
       <footer v-if="proj.project.value" class="composer-dock">
         <UiBadge v-if="error" data-test="error" tone="danger" role="alert">{{ error }}</UiBadge>
@@ -190,6 +202,8 @@ async function retry(id: string) {
 .drop, .gallery-empty { display: flex; align-items: center; flex-wrap: wrap; min-height: 70px; gap: .65rem; padding: .85rem 1rem; border: 1px dashed var(--color-outline); border-radius: var(--radius-panel); color: var(--color-subtle); }
 .drop svg, .gallery-empty svg { color: var(--color-violet); flex: none; }
 .drop input { width: auto; max-width: 100%; margin-inline-start: auto; font-size: .8125rem; }
+.media-actions { padding-inline: .25rem; }
+.media-actions button { margin-inline-start: auto; }
 .import-media { margin-top: .8rem; }
 .composer-dock { position: sticky; bottom: 0; z-index: 2; width: min(100%, 53rem); align-self: center; padding: .5rem clamp(.5rem, 2.6vw, 1.5rem) 1rem; display: grid; gap: .4rem; pointer-events: none; }
 .composer-dock > :deep(*) { pointer-events: auto; }

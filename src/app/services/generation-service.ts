@@ -1,7 +1,8 @@
 import { toB64, fromB64 } from '../../messaging/bytes'
 import type { AppToSw, GenTask, SwToApp, TaskFile } from '../../messaging/protocol'
 import { probeMedia, type MediaInfo } from '../../media/probe'
-import { buildPrompt } from '../../prompt/build-prompt'
+import { buildPrompt, type Attachment } from '../../prompt/build-prompt'
+import { prepareStep } from './storyboards'
 import { resolveIngredients } from './ingredients'
 import type { Repos } from '../../storage/repos'
 import type { Generation, ImageKind, Ingredient, MediaKind, Ratio } from '../../storage/types'
@@ -16,7 +17,7 @@ export interface SubmitInput {
   text: string
   kind: MediaKind
   ratio: Ratio
-  durationSec?: 4 | 6 | 8
+  durationSec?: number
   ingredients: Ingredient[]
   target?: { characterId: string; kind: ImageKind }
   /** Prompt final modifié par l'utilisateur ; envoyé tel quel. */
@@ -64,24 +65,28 @@ export class GenerationService {
   private changed() { this.listeners.forEach(f => f()) }
 
   /** Compose le prompt et charge les pièces jointes ; échoue avant toute écriture si un fichier manque. */
-  private async compose(projectId: string, text: string, kind: MediaKind, ratio: Ratio, ings: Ingredient[], durationSec?: number) {
+  private async compose(text: string, kind: MediaKind, ratio: Ratio, ings: Ingredient[], durationSec?: number) {
     const items = resolveIngredients(this.repos, ings)
     const built = buildPrompt({ text, kind, ratio, durationSec, ingredients: items })
+    return { finalPrompt: built.finalPrompt, files: await this.readAttachments(built.attachments) }
+  }
+
+  private async readAttachments(attachments: Attachment[]): Promise<TaskFile[]> {
     const taskFiles: TaskFile[] = []
-    for (const att of built.attachments) {
+    for (const att of attachments) {
       const asset = this.repos.getAsset(att.assetId)
       const bytes = asset ? await this.repos.readAsset(att.assetId) : null
       if (!asset || !bytes) throw new Error(`Fichier introuvable pour « ${att.label} » : il a été déplacé ou supprimé.`)
       taskFiles.push({ name: asset.path.split('/').pop()!, mime: asset.mime, b64: toB64(bytes) })
     }
-    return { finalPrompt: built.finalPrompt, files: taskFiles }
+    return taskFiles
   }
 
   async submit(input: SubmitInput): Promise<string> {
     if (!input.text.trim() && input.ingredients.length === 0 && !input.finalPromptOverride?.trim())
       throw new Error('Le prompt est vide : saisissez du texte ou ajoutez un ingrédient.')
     const durationSec = input.kind === 'video' ? input.durationSec : undefined
-    const { finalPrompt, files } = await this.compose(input.projectId, input.text, input.kind, input.ratio, input.ingredients, durationSec)
+    const { finalPrompt, files } = await this.compose(input.text, input.kind, input.ratio, input.ingredients, durationSec)
     const g = this.repos.createGeneration({
       projectId: input.projectId, type: input.kind, prompt: input.text,
       finalPrompt: input.finalPromptOverride?.trim() ? input.finalPromptOverride : finalPrompt,
@@ -93,14 +98,30 @@ export class GenerationService {
     return g.id
   }
 
+  async submitStep(stepId: string, finalPromptOverride?: string) {
+    const prepared = prepareStep(this.repos, stepId)
+    const { board, step } = prepared
+    const files = await this.readAttachments(prepared.attachments)
+    if (!this.repos.editing.getStep(stepId) || !this.repos.editing.getStoryboard(board.id)) throw new Error('Étape introuvable.')
+    const generation = this.repos.createGeneration({
+      projectId: board.projectId, type: 'video', prompt: step.prompt, storyboardStepId: step.id,
+      finalPrompt: finalPromptOverride?.trim() ? finalPromptOverride : prepared.finalPrompt,
+      settings: { ratio: board.ratio, ...(step.duration ? { durationSec: step.duration } : {}), stepSources: prepared.stepSources },
+    }, prepared.ingredients)
+    this.enqueue(generation, files)
+    this.changed()
+    return generation.id
+  }
+
   async retry(id: string): Promise<string> {
     const old = this.repos.getGeneration(id)
     if (!old) throw new Error('Génération introuvable.')
     const ings = this.repos.listIngredients(id)
-    const { files } = await this.compose(old.projectId, old.prompt, old.type, old.settings.ratio, ings)
+    const { files } = await this.compose(old.prompt, old.type, old.settings.ratio, ings)
     const g = this.repos.createGeneration({
       projectId: old.projectId, type: old.type, prompt: old.prompt, finalPrompt: old.finalPrompt, settings: old.settings,
       targetCharacterId: old.targetCharacterId ?? undefined, targetKind: old.targetKind ?? undefined,
+      storyboardStepId: this.repos.getGeneration(id)?.storyboardStepId ?? undefined,
     }, ings)
     this.enqueue(g, files)
     this.changed()
@@ -176,6 +197,8 @@ export class GenerationService {
     this.repos.updateGeneration(g.id, {
       status: 'terminée', assetId: asset.id, error: null, finishedAt: Date.now(), geminiUrl: geminiUrl ?? null,
     })
+    const stepId = this.repos.getGeneration(g.id)?.storyboardStepId
+    if (stepId && g.type === 'video' && this.repos.editing.getStep(stepId)) this.repos.editing.retainTake(stepId, g.id)
     if (target && g.targetKind === 'portrait' && typeof g.settings.chainBody === 'string') {
       try {
         await this.submit({

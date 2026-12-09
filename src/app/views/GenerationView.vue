@@ -1,7 +1,8 @@
 <script setup lang="ts">
-import { computed, ref } from 'vue'
+import { computed, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { ratioBadge } from '../../media/probe'
+import AddToMontageDialog from '../components/AddToMontageDialog.vue'
 import AppShell from '../components/AppShell.vue'
 import MediaCard from '../components/MediaCard.vue'
 import UiBadge from '../components/ui/UiBadge.vue'
@@ -10,6 +11,7 @@ import UiInput from '../components/ui/UiInput.vue'
 import { formatDuration, formatRatio, mediaLabel } from '../format'
 import ConfirmDialog from '../components/ConfirmDialog.vue'
 import { downloadAsset } from '../download'
+import { assetTrashMessage } from '../services/asset-usage'
 import { createCharacterFromAsset } from '../services/characters'
 import { useTasks } from '../stores/tasks'
 import { useWorkspace } from '../stores/workspace'
@@ -29,10 +31,6 @@ const ingredients = computed(() => ws.repos!.listIngredients(gid.value).map(i =>
     const c = r.getCharacter(i.refId)
     return { ...i, label: c?.name ?? '(supprimé)', assetId: c?.portraitAssetId ?? c?.bodyAssetId }
   }
-  if (i.type === 'scene') {
-    const s = r.getScene(i.refId)
-    return { ...i, label: s?.name ?? '(supprimé)', assetId: s?.assetId }
-  }
   const a = r.getAsset(i.refId)
   return { ...i, label: a?.path.split('/').pop() ?? '(supprimé)', assetId: a?.id }
 }))
@@ -43,13 +41,12 @@ const wrongFormat = computed(() => !!(asset.value?.width && asset.value?.height 
 
 const error = ref<string | null>(null)
 const busy = ref(false)
-const promoting = ref<'character' | 'scene' | null>(null)
+const promoting = ref(false)
+const addingToMontage = ref(false)
 const promoName = ref('')
 const deleting = ref(false)
 const usages = computed(() => asset.value ? ws.repos!.assetUsages(asset.value.id).filter(u => !(u.kind === 'generation' && u.id === gid.value)) : [])
-const deleteMessage = computed(() => usages.value.length
-  ? `Ce fichier est encore utilisé par :\n${usages.value.map(u => `• ${u.kind === 'character' ? 'Personnage' : u.kind === 'scene' ? 'Scène' : 'Génération'} « ${u.name} »`).join('\n')}\n\nLe déplacer quand même dans la corbeille ?`
-  : 'Déplacer cette génération dans la corbeille ?')
+const deleteMessage = computed(() => assetTrashMessage(usages.value, 'Déplacer cette génération dans la corbeille ?'))
 
 async function guard(fn: () => Promise<void> | void) {
   if (busy.value) return
@@ -63,15 +60,15 @@ function promote() {
   void guard(() => {
     const name = promoName.value.trim()
     if (!name) throw new Error('Donnez un nom.')
-    if (promoting.value === 'character') {
-      const c = createCharacterFromAsset(ws.repos!, pid.value, name, asset.value!.id)
-      void router.push(`/p/${pid.value}/character/${c.id}`)
-    } else {
-      const s = ws.repos!.createScene(pid.value, { name, description: '', assetId: asset.value!.id })
-      void router.push(`/p/${pid.value}/scene/${s.id}`)
-    }
-    promoting.value = null
+    const c = createCharacterFromAsset(ws.repos!, pid.value, name, asset.value!.id)
+    void router.push(`/p/${pid.value}/character/${c.id}`)
+    promoting.value = false
   })
+}
+watch(gid, () => { promoting.value = false; addingToMontage.value = false })
+function openMontage(id: string) {
+  addingToMontage.value = false
+  void router.push(`/p/${pid.value}/montage/${id}`)
 }
 async function remove() {
   await guard(async () => {
@@ -121,20 +118,21 @@ async function remove() {
             <UiButton data-test="rerun" variant="primary" :disabled="busy" @click="rerun">Relancer</UiButton>
             <template v-if="asset">
               <UiButton data-test="download" :disabled="busy" @click="download">Télécharger</UiButton>
-              <UiButton data-test="promote-character" @click="promoting = 'character'; promoName = ''">Promouvoir en personnage</UiButton>
-              <UiButton data-test="promote-scene" @click="promoting = 'scene'; promoName = ''">Promouvoir en scène</UiButton>
+              <UiButton v-if="asset.type === 'image'" data-test="promote-character" @click="promoting = true; promoName = ''">Promouvoir en personnage</UiButton>
+              <UiButton v-if="asset.type === 'video'" data-test="add-to-montage" @click="addingToMontage = true">Ajouter à un montage</UiButton>
             </template>
             <UiButton data-test="delete" variant="danger" :disabled="busy" @click="deleting = true">Supprimer</UiButton>
           </div>
           <div v-if="promoting" class="row flex-wrap">
-            <UiInput v-model="promoName" data-test="promote-name" :placeholder="promoting === 'character' ? 'Nom du personnage' : 'Nom de la scène'" aria-label="Nom" @keydown.enter="promote" />
+            <UiInput v-model="promoName" data-test="promote-name" placeholder="Nom du personnage" aria-label="Nom" @keydown.enter="promote" />
             <UiButton data-test="promote-ok" variant="primary" :disabled="busy" @click="promote">Créer</UiButton>
-            <UiButton @click="promoting = null">Annuler</UiButton>
+            <UiButton @click="promoting = false">Annuler</UiButton>
           </div>
           <p v-if="error" data-test="error" class="detail-error" role="alert">{{ error }}</p>
         </section>
       </div>
       <p v-else class="muted">Génération introuvable.</p>
+      <AddToMontageDialog v-if="addingToMontage && asset && gen" :asset="asset" :ratio="gen.settings.ratio" @close="addingToMontage = false" @added="openMontage" />
       <ConfirmDialog v-if="deleting" :message="deleteMessage" confirm-label="Déplacer en corbeille" @confirm="remove" @cancel="deleting = false" />
     </main>
   </AppShell>

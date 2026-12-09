@@ -1,8 +1,9 @@
 import type { AtelierDb } from './db'
-import type { FileStore } from './file-store'
+import { safeName, type FileStore } from './file-store'
+import { EditingRepos } from './editing-repos'
 import type {
   Asset, Character, CharacterImage, Generation, Ingredient, ImageKind, NewAsset, NewGeneration,
-  Project, Scene, TrashItem, TrashKind, Usage,
+  Project, TrashItem, TrashKind, Usage,
 } from './types'
 
 const camel = (s: string) => s.replace(/_([a-z])/g, (_, c) => c.toUpperCase())
@@ -16,12 +17,17 @@ function row<T>(r: Record<string, unknown> | undefined): T | null {
 const rows = <T>(rs: Record<string, unknown>[]) => rs.map(r => row<T>(r)!)
 
 const TABLE: Record<TrashKind, string> = {
-  project: 'project', asset: 'asset', character: 'character', scene: 'scene', generation: 'generation',
+  project: 'project', asset: 'asset', character: 'character', generation: 'generation', storyboard: 'storyboard', montage: 'montage',
 }
 const CORBEILLE = '.corbeille/'
 
 export class Repos {
-  constructor(readonly db: AtelierDb, private files: FileStore) {}
+  readonly editing: EditingRepos
+  private exportQueue: Promise<unknown> = Promise.resolve()
+
+  constructor(readonly db: AtelierDb, private files: FileStore) {
+    this.editing = new EditingRepos(db, id => this.getAsset(id), id => this.getGeneration(id))
+  }
   private now = () => Date.now()
   private id = () => crypto.randomUUID()
 
@@ -45,17 +51,40 @@ export class Repos {
   }
 
   // ---- assets
-  async addAsset(a: NewAsset, data: Uint8Array): Promise<Asset> {
+  async addAsset(a: NewAsset, data: Uint8Array, signal?: AbortSignal): Promise<Asset> {
     const id = this.id()
-    const folder = a.folder ?? (a.origin === 'import' ? 'imports' : 'generations')
+    const folder = a.folder ?? (a.origin === 'import' ? 'imports' : a.origin === 'montage' ? 'exports' : 'generations')
     const path = `projects/${a.projectId}/${folder}/${a.fileName ?? `${id}.${a.ext}`}`
+    signal?.throwIfAborted()
     await this.files.write(path, data)
+    if (signal?.aborted) {
+      await this.files.remove(path)
+      signal.throwIfAborted()
+    }
     this.db.run(
       'insert into asset(id,project_id,type,path,mime,width,height,duration,origin,created_at) values(?,?,?,?,?,?,?,?,?,?)',
       [id, a.projectId, a.type, path, a.mime, a.width ?? null, a.height ?? null, a.duration ?? null, a.origin, this.now()],
     )
     this.touchProject(a.projectId)
     return this.getAsset(id)!
+  }
+  addMontageExport(projectId: string, name: string, media: { width: number; height: number; duration: number }, bytes: Uint8Array, signal?: AbortSignal) {
+    const save = this.exportQueue.then(async () => {
+      const base = safeName(name)
+      let fileName = `${base}.mp4`
+      for (let suffix = 2; await this.files.exists(`projects/${projectId}/exports/${fileName}`)
+        || this.db.all('select id from asset where path=?', [`projects/${projectId}/exports/${fileName}`]).length; suffix++) {
+        fileName = `${base}-${suffix}.mp4`
+      }
+      return this.addAsset({ projectId, type: 'video', mime: 'video/mp4', origin: 'montage', ext: 'mp4', fileName, ...media }, bytes, signal)
+    })
+    this.exportQueue = save.catch(() => {})
+    return save
+  }
+
+  updateVideoMetadata(id: string, duration: number, width?: number, height?: number) {
+    this.db.run(`update asset set duration=?, width=coalesce(?, width), height=coalesce(?, height)
+      where id=? and type='video' and deleted_at is null`, [duration, width ?? null, height ?? null, id])
   }
   getAsset(id: string) {
     return row<Asset>(this.db.all('select * from asset where id=? and deleted_at is null', [id])[0])
@@ -102,32 +131,14 @@ export class Repos {
     this.db.run(`update character set ${kind}_asset_id=? where id=?`, [ci.asset_id, characterId])
   }
 
-  // ---- scènes
-  createScene(projectId: string, s: { name: string; description: string; assetId: string | null }): Scene {
-    const id = this.id()
-    this.db.run('insert into scene(id,project_id,name,description,asset_id,created_at) values(?,?,?,?,?,?)',
-      [id, projectId, s.name, s.description, s.assetId, this.now()])
-    return this.getScene(id)!
-  }
-  getScene(id: string) {
-    return row<Scene>(this.db.all('select * from scene where id=? and deleted_at is null', [id])[0])
-  }
-  listScenes(projectId: string) {
-    return rows<Scene>(this.db.all('select * from scene where project_id=? and deleted_at is null order by created_at', [projectId]))
-  }
-  updateScene(id: string, patch: Partial<Pick<Scene, 'name' | 'description' | 'assetId'>>) {
-    const col = { name: 'name', description: 'description', assetId: 'asset_id' } as const
-    for (const [k, v] of Object.entries(patch)) this.db.run(`update scene set ${col[k as keyof typeof col]}=? where id=?`, [v, id])
-  }
-
   // ---- générations
   createGeneration(g: NewGeneration, ingredients: Ingredient[]): Generation {
     const id = this.id()
     this.db.run(
-      `insert into generation(id,project_id,type,prompt,final_prompt,settings,status,created_at,target_character_id,target_kind)
-       values(?,?,?,?,?,?,?,?,?,?)`,
+      `insert into generation(id,project_id,type,prompt,final_prompt,settings,status,created_at,target_character_id,target_kind,storyboard_step_id)
+       values(?,?,?,?,?,?,?,?,?,?,?)`,
       [id, g.projectId, g.type, g.prompt, g.finalPrompt, JSON.stringify(g.settings), 'en_attente', this.now(),
-        g.targetCharacterId ?? null, g.targetKind ?? null],
+        g.targetCharacterId ?? null, g.targetKind ?? null, g.storyboardStepId ?? null],
     )
     ingredients.forEach((ing, i) =>
       this.db.run('insert into generation_ingredient(generation_id,type,ref_id,position) values(?,?,?,?)', [id, ing.type, ing.refId, i]))
@@ -138,6 +149,9 @@ export class Repos {
   }
   listGenerations(projectId: string) {
     return rows<Generation>(this.db.all('select * from generation where project_id=? and deleted_at is null order by created_at desc, rowid desc', [projectId]))
+  }
+  listTakes(stepId: string) {
+    return rows<Generation>(this.db.all('select * from generation where storyboard_step_id=? and deleted_at is null order by created_at desc, rowid desc', [stepId]))
   }
   listUnfinishedGenerations() {
     return rows<Generation>(this.db.all("select * from generation where status in ('en_attente','en_cours') and deleted_at is null"))
@@ -166,7 +180,12 @@ export class Repos {
       `select distinct c.id, c.name from character c join character_image ci on ci.character_id=c.id
        where ci.asset_id=? and c.deleted_at is null`, [assetId])) add({ kind: 'character', ...r })
     for (const r of this.db.all<{ id: string; name: string }>(
-      'select id, name from scene where asset_id=? and deleted_at is null', [assetId])) add({ kind: 'scene', ...r })
+      `select distinct b.id, b.name from storyboard b join storyboard_step s on s.storyboard_id=b.id
+       join storyboard_step_ingredient i on i.step_id=s.id
+       where b.deleted_at is null and i.type in ('image','video') and i.ref_id=?`, [assetId])) add({ kind: 'storyboard', ...r })
+    for (const r of this.db.all<{ id: string; name: string }>(
+      `select distinct m.id, m.name from montage m join montage_clip c on c.montage_id=m.id
+       where m.deleted_at is null and c.asset_id=?`, [assetId])) add({ kind: 'montage', ...r })
     for (const r of this.db.all<{ id: string; name: string }>(
       `select id, substr(prompt,1,40) as name from generation where deleted_at is null and
        (asset_id=? or id in (select generation_id from generation_ingredient where type='asset' and ref_id=?))`,
@@ -198,7 +217,7 @@ export class Repos {
         `select id, ${nameExpr} as name from ${TABLE[kind]} where deleted_at is not null and ${where}`, [projectId],
       ).map(r => ({ kind, id: r.id, name: r.name }))
     return [
-      ...q('asset', 'path'), ...q('character', 'name'), ...q('scene', 'name'), ...q('generation', 'substr(prompt,1,40)'),
+      ...q('asset', 'path'), ...q('character', 'name'), ...q('storyboard', 'name'), ...q('montage', 'name'), ...q('generation', 'substr(prompt,1,40)'),
     ]
   }
   async emptyTrash() {
@@ -207,7 +226,11 @@ export class Repos {
     this.db.run('delete from asset where deleted_at is not null')
     this.db.run('delete from character_image where character_id in (select id from character where deleted_at is not null)')
     this.db.run('delete from character where deleted_at is not null')
-    this.db.run('delete from scene where deleted_at is not null')
+    this.db.transaction(() => {
+      this.editing.purgeStoryboards()
+      this.db.run('delete from montage_clip where montage_id in (select id from montage where deleted_at is not null)')
+      this.db.run('delete from montage where deleted_at is not null')
+    })
     this.db.run('delete from generation_ingredient where generation_id in (select id from generation where deleted_at is not null)')
     this.db.run('delete from generation where deleted_at is not null')
     this.db.run('delete from project where deleted_at is not null')
