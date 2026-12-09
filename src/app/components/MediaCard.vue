@@ -61,6 +61,7 @@ const showTypeMarker = computed(() => showMetadata.value && !!(id.value || props
 .media-frame { position: relative; overflow: hidden; isolation: isolate; height: 100%; border-radius: var(--radius-panel); background: var(--color-surface); }
 .media-frame :deep(.thumb) { aspect-ratio: v-bind(aspect); border-radius: 0; }
 .gallery .media-frame :deep(.thumb) { height: 100%; width: 100%; }
+.gallery .media-frame :deep(.play-mark) { display: none; }
 .media-frame :deep(.thumb > svg) { width: 24px; height: 24px; }
 .viewer .media-frame { background: #000; }
 .viewer .media-frame :deep(.thumb) { max-height: 72dvh; margin-inline: auto; background: #000; }

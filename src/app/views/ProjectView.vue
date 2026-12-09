@@ -271,7 +271,7 @@ const nameOf = (t: Tile) => t.name || '(ingrédients seuls)'
 .char-mark svg { width: 15px; height: 15px; }
 .drop-veil { position: absolute; inset: .5rem; z-index: 5; display: grid; place-content: center; justify-items: center; gap: .6rem; border-radius: var(--radius-panel); background: #000c; -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); font-size: 1.125rem; pointer-events: none; outline: 2px dashed #ffffff55; outline-offset: -8px; }
 .drop-veil svg { width: 32px; height: 32px; }
-.composer-dock { position: fixed; bottom: 0; right: 0; left: var(--rail-width, 0); z-index: 20; width: min(100% - 2rem, 56rem); margin-inline: auto; padding-bottom: 1rem; display: grid; gap: .5rem; pointer-events: none; }
+.composer-dock { position: fixed; bottom: 0; right: 0; left: var(--rail-width, 0); z-index: 20; width: auto; max-width: 56rem; margin-inline: auto; padding: 0 1rem 1rem; display: grid; gap: .5rem; pointer-events: none; }
 .composer-dock > :deep(*) { pointer-events: auto; }
 .toasts { display: grid; gap: .35rem; justify-items: center; }
 </style>
