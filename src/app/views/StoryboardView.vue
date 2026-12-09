@@ -10,7 +10,9 @@ import StoryboardStepCard from '../components/StoryboardStepCard.vue'
 import TaskPanel from '../components/TaskPanel.vue'
 import UiButton from '../components/ui/UiButton.vue'
 import UiIcon from '../components/ui/UiIcon.vue'
+import UiMenu from '../components/ui/UiMenu.vue'
 import UiSegmented from '../components/ui/UiSegmented.vue'
+import UiTopBar from '../components/ui/UiTopBar.vue'
 import { downloadBlob } from '../download'
 import { exportStoryboardJson, montageFromStoryboard } from '../services/storyboards'
 import { useTasks } from '../stores/tasks'
@@ -99,45 +101,51 @@ function confirmDelete() {
 </script>
 
 <template>
-  <AppShell :project-id="pid" :name="project?.name ?? ''" section="storyboards">
-    <main class="detail-page">
-      <RouterLink :to="`/p/${pid}/storyboards`" class="detail-back">← Storyboards</RouterLink>
-      <template v-if="board">
-        <header class="editor-header">
-          <div class="board-identity">
-            <h2>Storyboard</h2>
-            <label class="detail-field">Nom <input :value="board.name" @change="updateBoard(($event.target as HTMLInputElement).value, ratio)" /></label>
-            <UiSegmented v-model="ratio" :options="ratios" label="Format du storyboard" />
+  <AppShell :project-id="pid" :name="project?.name ?? ''" section="storyboards" detail>
+    <main class="detail-screen">
+      <UiTopBar :back-to="`/p/${pid}/storyboards`" back-label="Retour aux storyboards">
+        <template #title>
+          <input v-if="board" class="name-input" :value="board.name" aria-label="Nom du storyboard" @change="updateBoard(($event.target as HTMLInputElement).value, ratio)" />
+          <span v-else>Storyboard</span>
+        </template>
+        <template v-if="board">
+          <UiSegmented v-model="ratio" :options="ratios" label="Format du storyboard" />
+          <UiMenu label="Plus d’actions" icon="more">
+            <button type="button" role="menuitem" @click="importing = true">Importer JSON</button>
+            <button type="button" role="menuitem" @click="exportSteps">Exporter JSON</button>
+            <button type="button" role="menuitem" class="danger" @click="deleting = 'board'">Supprimer le storyboard</button>
+          </UiMenu>
+          <UiButton variant="primary" :disabled="creatingMontage" @click="createMontage">Créer un montage</UiButton>
+        </template>
+      </UiTopBar>
+      <div class="detail-body">
+        <template v-if="board">
+          <p v-if="error" class="detail-error editor-error" role="alert">{{ error }}</p>
+          <TaskPanel :generations="allTakes" />
+          <div class="steps">
+            <StoryboardStepCard v-for="step in steps" :key="step.id" :step="step" :steps="steps" :takes="takes.get(step.id) ?? []" :project-id="pid"
+              @save="saveStep(step.id, $event)" @move="apply(() => repo.editing.moveStep(step.id, $event))" @remove="deleting = step"
+              @retain="apply(() => repo.editing.retainTake(step.id, $event))" @generate="generate(step, $event)" />
+            <p v-if="!steps.length" class="muted">Ce storyboard ne contient aucune étape.</p>
+            <button type="button" class="add-step" @click="apply(() => repo.editing.addStep(id))"><UiIcon name="plus" /> Ajouter une étape</button>
           </div>
-          <div class="row flex-wrap">
-            <UiButton @click="importing = true">Importer JSON</UiButton>
-            <UiButton @click="exportSteps">Exporter JSON</UiButton>
-            <UiButton variant="primary" :disabled="creatingMontage" @click="createMontage">Créer un montage</UiButton>
-            <UiButton variant="danger" @click="deleting = 'board'">Supprimer le storyboard</UiButton>
-          </div>
-        </header>
-        <p v-if="error" class="detail-error editor-error" role="alert">{{ error }}</p>
-        <TaskPanel :generations="allTakes" />
-        <div class="steps">
-          <StoryboardStepCard v-for="step in steps" :key="step.id" :step="step" :steps="steps" :takes="takes.get(step.id) ?? []" :project-id="pid"
-            @save="saveStep(step.id, $event)" @move="apply(() => repo.editing.moveStep(step.id, $event))" @remove="deleting = step"
-            @retain="apply(() => repo.editing.retainTake(step.id, $event))" @generate="generate(step, $event)" />
-          <p v-if="!steps.length" class="muted">Ce storyboard ne contient aucune étape.</p>
-          <UiButton class="add-step" @click="apply(() => repo.editing.addStep(id))"><UiIcon name="plus" /> Ajouter une étape</UiButton>
-        </div>
-        <StoryboardImportDialog v-if="importing" :project-id="pid" replace :has-takes="!!allTakes.length" @close="importing = false" @imported="importSteps" />
-        <ConfirmDialog v-if="deleting" :message="deleteMessage" confirm-label="Supprimer" @cancel="deleting = null" @confirm="confirmDelete" />
-      </template>
-      <p v-else class="muted">Storyboard introuvable.</p>
+          <StoryboardImportDialog v-if="importing" :project-id="pid" replace :has-takes="!!allTakes.length" @close="importing = false" @imported="importSteps" />
+          <ConfirmDialog v-if="deleting" :message="deleteMessage" confirm-label="Supprimer" @cancel="deleting = null" @confirm="confirmDelete" />
+        </template>
+        <p v-else class="muted">Storyboard introuvable.</p>
+      </div>
     </main>
   </AppShell>
 </template>
 
 <style scoped>
-.editor-header { display: flex; align-items: end; justify-content: space-between; flex-wrap: wrap; gap: 1rem; padding-bottom: 1rem; }
-.board-identity { display: grid; gap: .45rem; min-width: min(100%, 18rem); justify-items: start; }
-.board-identity label { width: 100%; }
+.detail-screen { flex: 1; min-width: 0; }
+.detail-body { width: min(100%, 64rem); margin-inline: auto; padding: 0 clamp(.85rem, 2.6vw, 2rem) 3rem; }
+.name-input { width: min(100%, 24rem); padding: .3rem .6rem; background: transparent; font-size: 1.125rem; font-weight: 500; }
+.name-input:hover:not(:disabled), .name-input:focus { background: var(--color-surface); }
 .steps { display: grid; gap: 1rem; margin-top: 1rem; }
-.add-step { justify-self: start; }
+.add-step { display: flex; align-items: center; justify-content: center; gap: .5rem; min-height: 64px; border-radius: var(--radius-panel); background: transparent; outline: 1px dashed #ffffff26; outline-offset: -1px; color: var(--color-subtle); }
+.add-step:hover:not(:disabled) { background: var(--color-surface); color: var(--color-ink); }
 .editor-error { margin-block: .8rem; }
+.danger { color: var(--color-critical); }
 </style>

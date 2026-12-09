@@ -3,6 +3,8 @@ import { computed, onBeforeUnmount, ref, useTemplateRef, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import type { Asset, MontageClip, Ratio } from '../../storage/types'
 import AppShell from '../components/AppShell.vue'
+import UiMenu from '../components/ui/UiMenu.vue'
+import UiTopBar from '../components/ui/UiTopBar.vue'
 import ConfirmDialog from '../components/ConfirmDialog.vue'
 import MontagePlayer from '../components/MontagePlayer.vue'
 import MontageTimeline from '../components/MontageTimeline.vue'
@@ -158,38 +160,41 @@ async function downloadExport() {
 </script>
 
 <template>
-  <AppShell :project-id="pid" :name="project?.name ?? ''" section="montages">
-    <main class="detail-page">
-      <RouterLink :to="`/p/${pid}/montages`" class="detail-back">← Montages</RouterLink>
+  <AppShell :project-id="pid" :name="project?.name ?? ''" section="montages" detail>
+    <main class="detail-screen">
+      <UiTopBar :back-to="`/p/${pid}/montages`" back-label="Retour aux montages">
+        <template #title>
+          <input v-if="montage" class="name-input" :value="montage.name" aria-label="Nom du montage" @change="updateMontage(($event.target as HTMLInputElement).value, ratio)" />
+          <span v-else>Montage</span>
+        </template>
+        <template v-if="montage">
+          <UiSegmented v-model="ratio" :options="ratios" label="Format du montage" />
+          <UiMenu label="Plus d’actions" icon="more">
+            <button type="button" role="menuitem" class="danger" :disabled="exporting" @click="deleting = true">Supprimer le montage</button>
+          </UiMenu>
+          <UiButton variant="primary" :disabled="exporting || !clips.length" @click="startExport">Exporter</UiButton>
+        </template>
+      </UiTopBar>
       <template v-if="montage">
-        <header class="editor-header">
-          <div class="montage-identity">
-            <h2>Montage</h2>
-            <label class="detail-field">Nom <input :value="montage.name" @change="updateMontage(($event.target as HTMLInputElement).value, ratio)" /></label>
-            <UiSegmented v-model="ratio" :options="ratios" label="Format du montage" />
+        <div class="toast-stack">
+          <div v-if="skipped.length" class="toast glass" role="status">
+            <p>Étapes ignorées lors de la création du montage</p>
+            <ul><li v-for="step in skipped" :key="step">{{ step }}</li></ul>
           </div>
-          <div class="row flex-wrap">
-            <UiButton variant="danger" :disabled="exporting" @click="deleting = true">Supprimer le montage</UiButton>
-            <UiButton variant="primary" :disabled="exporting || !clips.length" @click="startExport">Exporter</UiButton>
+          <p v-if="error" class="detail-error toast glass" role="alert">{{ error }}</p>
+          <div v-if="exporting" class="row flex-wrap toast glass">
+            <label class="row">Export MP4 <progress :value="progress" max="1" /> {{ Math.round(progress * 100) }} %</label>
+            <UiButton @click="controller?.abort()">Annuler l’export</UiButton>
           </div>
-        </header>
-        <div v-if="skipped.length" class="export-message" role="status">
-          <p>Étapes ignorées lors de la création du montage</p>
-          <ul><li v-for="step in skipped" :key="step">{{ step }}</li></ul>
-        </div>
-        <p v-if="error" class="detail-error export-message" role="alert">{{ error }}</p>
-        <div v-if="exporting" class="row flex-wrap export-message">
-          <label class="row">Export MP4 <progress :value="progress" max="1" /> {{ Math.round(progress * 100) }} %</label>
-          <UiButton @click="controller?.abort()">Annuler l’export</UiButton>
-        </div>
-        <p v-if="cancelled" class="export-message muted" role="status">Export annulé.</p>
-        <div v-if="exported" class="row flex-wrap export-message" role="status">
-          <span>Export enregistré dans {{ exported.path.split('/').slice(-2).join('/') }}</span>
-          <UiButton @click="downloadExport">Télécharger</UiButton>
+          <p v-if="cancelled" class="toast glass muted" role="status">Export annulé.</p>
+          <div v-if="exported" class="row flex-wrap toast glass" role="status">
+            <span>Export enregistré dans {{ exported.path.split('/').slice(-2).join('/') }}</span>
+            <UiButton @click="downloadExport">Télécharger</UiButton>
+          </div>
         </div>
 
         <div class="detail-columns montage-columns">
-          <div class="detail-preview">
+          <div class="stage">
             <MontagePlayer ref="player" :clips="clips" :ratio="ratio" @time="position = $event" />
           </div>
           <section class="detail-panel" aria-label="Clip sélectionné">
@@ -225,7 +230,7 @@ async function downloadExport() {
           </section>
         </div>
 
-        <section class="detail-panel timeline-panel">
+        <section class="timeline-panel">
           <div class="row justify-between flex-wrap">
             <h3>Timeline</h3>
             <UiButton @click="adding = true"><UiIcon name="plus" /> Ajouter</UiButton>
@@ -247,21 +252,26 @@ async function downloadExport() {
         </UiDialog>
         <ConfirmDialog v-if="deleting" message="Déplacer ce montage dans la corbeille ?" confirm-label="Supprimer" @cancel="deleting = false" @confirm="removeMontage" />
       </template>
-      <p v-else class="muted">Montage introuvable.</p>
+      <p v-else class="muted detail-page">Montage introuvable.</p>
     </main>
   </AppShell>
 </template>
 
 <style scoped>
-.editor-header { display: flex; align-items: end; justify-content: space-between; flex-wrap: wrap; gap: 1rem; padding-bottom: 1rem; }
-.montage-identity { display: grid; gap: .45rem; min-width: min(100%, 18rem); justify-items: start; }
-.montage-identity label { width: 100%; }
-.montage-columns, .timeline-panel { margin-top: 1rem; }
+.detail-screen { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.name-input { width: min(100%, 24rem); padding: .3rem .6rem; background: transparent; font-size: 1.125rem; font-weight: 500; }
+.name-input:hover:not(:disabled), .name-input:focus { background: var(--color-surface); }
+.montage-columns { padding: 0 clamp(.85rem, 2.6vw, 2rem); gap: 1.5rem; }
+.stage { min-width: 0; display: grid; justify-items: center; }
+.timeline-panel { margin-top: auto; padding: 1rem clamp(.85rem, 2.6vw, 2rem) 1.25rem; background: var(--color-canvas); display: grid; gap: .6rem; }
 .clip-fields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .6rem; }
 .speed-input { align-items: end; }
-.export-message { margin-block: .65rem; overflow-wrap: anywhere; }
-.export-message ul { list-style: disc; padding-inline-start: 1.3rem; color: var(--color-warning); }
+.toast-stack { position: fixed; z-index: 30; bottom: 1rem; left: 50%; transform: translateX(-50%); display: grid; gap: .4rem; justify-items: center; width: min(100% - 2rem, 36rem); pointer-events: none; }
+.toast { margin: 0; padding: .6rem 1rem; border-radius: var(--radius-panel); overflow-wrap: anywhere; pointer-events: auto; animation: toast-in 180ms ease; }
+.toast ul { list-style: disc; margin: .3rem 0 0; padding-inline-start: 1.3rem; color: var(--color-warning); }
 .video-picker { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: .5rem; max-height: 50dvh; overflow: auto; }
 .video-picker button { min-width: 0; padding: .3rem; text-align: start; font-size: .75rem; }
+.danger { color: var(--color-critical); }
 video, progress, input[type="range"] { accent-color: #fff; }
+@keyframes toast-in { from { opacity: 0; transform: translateY(6px); } }
 </style>
