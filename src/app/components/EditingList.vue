@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
 import { useRouter } from 'vue-router'
-import type { Ratio, StepDraft } from '../../storage/types'
+import type { VideoRatio, StepDraft } from '../../storage/types'
 import { formatTimelineTime } from '../services/timeline'
 import { useWorkspace } from '../stores/workspace'
 import StoryboardImportDialog from './StoryboardImportDialog.vue'
@@ -22,7 +22,7 @@ const label = computed(() => isBoard.value ? 'Storyboard' : 'Montage')
 const creating = ref(false)
 const importing = ref(false)
 const name = ref('')
-const ratio = ref<Ratio>('16:9')
+const ratio = ref<VideoRatio>('16:9')
 const error = ref('')
 
 function coverOf(id: string): string | null {

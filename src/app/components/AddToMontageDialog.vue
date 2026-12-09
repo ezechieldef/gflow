@@ -1,13 +1,13 @@
 <script setup lang="ts">
 import { ref } from 'vue'
-import type { Asset, Ratio } from '../../storage/types'
+import type { Asset, VideoRatio } from '../../storage/types'
 import { ensureVideoDuration } from '../services/video-duration'
 import { useWorkspace } from '../stores/workspace'
 import UiButton from './ui/UiButton.vue'
 import UiDialog from './ui/UiDialog.vue'
 import UiInput from './ui/UiInput.vue'
 
-const props = defineProps<{ asset: Asset; ratio: Ratio }>()
+const props = defineProps<{ asset: Asset; ratio: VideoRatio }>()
 const emit = defineEmits<{ close: []; added: [string] }>()
 const repo = useWorkspace().repos!
 const items = repo.editing.listMontages(props.asset.projectId)

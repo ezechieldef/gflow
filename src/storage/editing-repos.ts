@@ -1,5 +1,5 @@
 import type { AtelierDb } from './db'
-import type { Asset, Generation, Montage, MontageClip, Ratio, StepDraft, StepIngredient, Storyboard, StoryboardStep } from './types'
+import type { Asset, Generation, Montage, MontageClip, VideoRatio, StepDraft, StepIngredient, Storyboard, StoryboardStep } from './types'
 
 type StepRow = Omit<StoryboardStep, 'ingredients'>
 
@@ -24,7 +24,7 @@ export class EditingRepos {
        from storyboard s where project_id=? and deleted_at is null order by updated_at desc`, [projectId])
   }
 
-  private createStoryboardRecord(projectId: string, name: string, ratio: Ratio) {
+  private createStoryboardRecord(projectId: string, name: string, ratio: VideoRatio) {
     const id = crypto.randomUUID()
     const now = Date.now()
     this.db.run('insert into storyboard(id,project_id,name,ratio,created_at,updated_at) values(?,?,?,?,?,?)',
@@ -32,11 +32,11 @@ export class EditingRepos {
     return id
   }
 
-  createStoryboard(projectId: string, name: string, ratio: Ratio = '16:9') {
+  createStoryboard(projectId: string, name: string, ratio: VideoRatio = '16:9') {
     return this.createStoryboardRecord(projectId, name, ratio)
   }
 
-  updateStoryboard(id: string, name: string, ratio: Ratio) {
+  updateStoryboard(id: string, name: string, ratio: VideoRatio) {
     if (!name.trim()) throw new Error('Donnez un nom au storyboard.')
     this.db.run('update storyboard set name=?, ratio=?, updated_at=? where id=? and deleted_at is null', [name.trim(), ratio, Date.now(), id])
   }
@@ -217,7 +217,7 @@ export class EditingRepos {
        from montage m where project_id=? and deleted_at is null order by updated_at desc`, [projectId])
   }
 
-  createMontage(projectId: string, name: string, ratio: Ratio = '16:9', storyboardId: string | null = null, assets: string[] = []) {
+  createMontage(projectId: string, name: string, ratio: VideoRatio = '16:9', storyboardId: string | null = null, assets: string[] = []) {
     return this.db.transaction(() => {
       const id = crypto.randomUUID()
       const now = Date.now()
@@ -228,7 +228,7 @@ export class EditingRepos {
     })
   }
 
-  updateMontage(id: string, name: string, ratio: Ratio) {
+  updateMontage(id: string, name: string, ratio: VideoRatio) {
     if (!name.trim()) throw new Error('Donnez un nom au montage.')
     this.db.run('update montage set name=?, ratio=?, updated_at=? where id=? and deleted_at is null', [name.trim(), ratio, Date.now(), id])
   }

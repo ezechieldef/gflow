@@ -21,11 +21,30 @@ describe('PromptBar', () => {
     const { w, p } = await mk()
     await w.get('[data-test=text]').setValue('Une rue')
     await w.get('[data-test=kind] button[aria-pressed="false"]').trigger('click')
-    await w.get('[data-test=ratio] button[aria-pressed="false"]').trigger('click')
+    await w.get('[data-test=ratio] [data-ratio="9:16"]').trigger('click')
     await w.get('[data-test=generate]').trigger('click')
     expect(w.emitted('submit')![0][0]).toEqual({
       projectId: p.id, text: 'Une rue', kind: 'video', ratio: '9:16', ingredients: [], finalPromptOverride: undefined,
     })
+  })
+  it('propose cinq formats pour une image et seulement 9:16 / 16:9 pour une vidéo', async () => {
+    const { w } = await mk()
+    const formats = () => w.findAll('[data-test=ratio] [data-ratio]').map(b => b.attributes('data-ratio'))
+    expect(formats()).toEqual(['1:1', '9:16', '3:4', '4:3', '16:9'])
+    await w.get('[data-test=ratio] [data-ratio="3:4"]').trigger('click')
+    await w.get('[data-test=text]').setValue('Un portrait')
+    await w.get('[data-test=generate]').trigger('click')
+    expect(w.emitted('submit')![0][0]).toMatchObject({ ratio: '3:4' })
+    await w.get('[data-test=kind] button:last-child').trigger('click')
+    expect(formats()).toEqual(['9:16', '16:9'])
+  })
+  it('un format image sans équivalent vidéo retombe sur 16:9 en passant à la vidéo', async () => {
+    const { w } = await mk()
+    await w.get('[data-test=ratio] [data-ratio="1:1"]').trigger('click')
+    await w.get('[data-test=kind] button:last-child').trigger('click')
+    await w.get('[data-test=text]').setValue('Un clip')
+    await w.get('[data-test=generate]').trigger('click')
+    expect(w.emitted('submit')![0][0]).toMatchObject({ kind: 'video', ratio: '16:9' })
   })
   it('inclut la durée souhaitée pour la vidéo', async () => {
     const { w } = await mk()

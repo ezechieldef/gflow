@@ -1,13 +1,13 @@
 <script setup lang="ts">
 import { computed, nextTick, onBeforeUnmount, ref, useTemplateRef, watch } from 'vue'
-import type { MontageClip, Ratio } from '../../storage/types'
+import type { MontageClip, VideoRatio } from '../../storage/types'
 import { useAssetUrl } from '../composables'
 import { formatTimelineTime, locateTime, timeline } from '../services/timeline'
 import { useWorkspace } from '../stores/workspace'
 import UiButton from './ui/UiButton.vue'
 import UiIcon from './ui/UiIcon.vue'
 
-const props = defineProps<{ clips: MontageClip[]; ratio: Ratio }>()
+const props = defineProps<{ clips: MontageClip[]; ratio: VideoRatio }>()
 const emit = defineEmits<{ time: [number] }>()
 const repo = useWorkspace().repos!
 const video = useTemplateRef<HTMLVideoElement>('video')

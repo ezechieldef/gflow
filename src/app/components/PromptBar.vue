@@ -12,7 +12,9 @@ import MediaCard from './MediaCard.vue'
 import UiBadge from './ui/UiBadge.vue'
 import UiButton from './ui/UiButton.vue'
 import UiIcon from './ui/UiIcon.vue'
+import UiRatioPicker from './ui/UiRatioPicker.vue'
 import UiSegmented from './ui/UiSegmented.vue'
+import { IMAGE_RATIOS, VIDEO_RATIOS } from '../format'
 
 const props = defineProps<{
   projectId: string
@@ -31,7 +33,9 @@ const ratio = ref<Ratio>('16:9')
 const duration = ref<SubmitInput['durationSec'] | ''>('')
 const requestedDuration = computed(() => kind.value === 'video' ? duration.value || undefined : undefined)
 const kindOptions = [['image', 'Image'], ['video', 'Vidéo']] as const
-const ratioOptions = [['16:9', '16:9'], ['9:16', '9:16']] as const
+const ratioOptions = computed(() => kind.value === 'video' ? VIDEO_RATIOS : IMAGE_RATIOS)
+// Une vidéo ne peut être que 9:16 ou 16:9 : on retombe sur 16:9 si le format choisi n'existe pas en vidéo.
+watch(kind, k => { if (k === 'video' && !VIDEO_RATIOS.includes(ratio.value as never)) ratio.value = '16:9' })
 const ingredients = ref<Ingredient[]>([])
 const picking = ref(false)
 const picker = useTemplateRef('picker')
@@ -156,7 +160,7 @@ defineExpose({
     </div>
     <div :id="settingsId" class="settings-popover glass" popover="auto" role="dialog" aria-label="Réglages de génération">
       <div class="setting"><span>Type</span><UiSegmented v-model="kind" :options="kindOptions" label="Type de média" data-test="kind" /></div>
-      <div class="setting"><span>Ratio</span><UiSegmented v-model="ratio" :options="ratioOptions" label="Ratio" data-test="ratio" /></div>
+      <div class="setting format"><span>Format</span><UiRatioPicker v-model="ratio" :options="ratioOptions" label="Format" data-test="ratio" /></div>
       <label v-if="kind === 'video'" class="setting" title="Durée demandée à Gemini">
         <span>Durée</span>
         <select v-model="duration" data-test="duration" aria-label="Durée vidéo souhaitée">
@@ -199,6 +203,7 @@ defineExpose({
 .settings-popover { position: fixed; position-anchor: --pill; inset: auto; bottom: anchor(top); right: anchor(right); margin: 0 0 .6rem; width: min(22rem, calc(100vw - 2rem)); padding: 1rem; border: 0; border-radius: var(--radius-panel); color: var(--color-ink); box-shadow: 0 16px 48px #000a; }
 .settings-popover:popover-open { display: grid; gap: .8rem; animation: pop-in 160ms ease; }
 .setting { display: flex; align-items: center; justify-content: space-between; gap: 1rem; color: var(--color-subtle); }
+.setting.format { display: grid; gap: .3rem; align-items: stretch; }
 .setting select { width: auto; min-height: 36px; background: var(--color-raised); color: var(--color-ink); }
 .final-prompt { color: var(--color-subtle); font-size: .75rem; }
 .final-prompt summary { width: fit-content; padding: .25rem 0; }

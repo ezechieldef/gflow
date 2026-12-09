@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { IMAGE_RATIOS } from '../format'
 import { computed, ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
 import AppShell from '../components/AppShell.vue'
@@ -93,7 +94,7 @@ async function rerun(id: string) {
           </div>
           <div class="mini-composer glass">
             <textarea v-model="modify" data-test="modify" rows="1" aria-label="Modifier l’image" placeholder="Modifier l’image…" />
-            <select v-model="ratio" class="ratio" aria-label="Ratio"><option value="9:16">9:16</option><option value="16:9">16:9</option></select>
+            <select v-model="ratio" class="ratio" aria-label="Ratio"><option v-for="r in IMAGE_RATIOS" :key="r" :value="r">{{ r }}</option></select>
             <UiButton data-test="modify-go" variant="primary" class="go" aria-label="Générer" title="Générer" :disabled="!modify.trim()" @click="go"><UiIcon name="arrowUp" /></UiButton>
           </div>
           <p v-if="error" data-test="error" class="detail-error" role="alert">{{ error }}</p>

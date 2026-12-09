@@ -1,4 +1,4 @@
-import type { MontageClip, Ratio } from '../../storage/types'
+import type { MontageClip, VideoRatio } from '../../storage/types'
 
 export type TimelineClip = Pick<MontageClip, 'trimStart' | 'trimEnd' | 'speed'>
 
@@ -28,7 +28,7 @@ export function locateTime<T extends TimelineClip>(segments: ReturnType<typeof t
   return { segment, source: sourceTime(segment.clip, time - segment.start) }
 }
 
-export function outputSize(ratio: Ratio, sources: { width: number; height: number }[]) {
+export function outputSize(ratio: VideoRatio, sources: { width: number; height: number }[]) {
   const even = (n: number) => Math.max(2, Math.round(n / 2) * 2)
   const largest = Math.max(0, ...sources.map(source => Math.min(source.width, source.height)))
   const short = even(Math.min(largest || 720, 1080))

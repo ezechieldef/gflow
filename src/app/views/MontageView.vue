@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, ref, useTemplateRef, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
-import type { Asset, MontageClip, Ratio } from '../../storage/types'
+import type { Asset, MontageClip, VideoRatio } from '../../storage/types'
 import AppShell from '../components/AppShell.vue'
 import UiMenu from '../components/ui/UiMenu.vue'
 import UiTopBar from '../components/ui/UiTopBar.vue'
@@ -54,7 +54,7 @@ const cancelled = ref(false)
 const skipped = ref<string[]>([])
 let controller: AbortController | undefined
 const ratios = [['16:9', '16:9'], ['9:16', '9:16']] as const
-const ratio = computed<Ratio>({ get: () => montage.value?.ratio ?? '16:9', set: value => updateMontage(montage.value!.name, value) })
+const ratio = computed<VideoRatio>({ get: () => montage.value?.ratio ?? '16:9', set: value => updateMontage(montage.value!.name, value) })
 
 watch(id, () => {
   controller?.abort()
@@ -78,7 +78,7 @@ function apply(action: () => unknown) {
   try { action(); revision.value++ }
   catch (e) { error.value = (e as Error).message }
 }
-function updateMontage(name: string, format: Ratio) {
+function updateMontage(name: string, format: VideoRatio) {
   apply(() => repo.editing.updateMontage(id.value, name, format))
 }
 function addedReset() {

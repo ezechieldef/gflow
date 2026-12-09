@@ -1,6 +1,8 @@
 export type GenStatus = 'en_attente' | 'en_cours' | 'terminée' | 'échec' | 'annulée'
 export type MediaKind = 'image' | 'video'
-export type Ratio = '16:9' | '9:16'
+export type Ratio = '1:1' | '9:16' | '3:4' | '4:3' | '16:9'
+/** Formats acceptés pour les vidéos, storyboards et montages (Gemini ne produit que ces deux-là). */
+export type VideoRatio = '9:16' | '16:9'
 export type ImageKind = 'portrait' | 'body'
 
 export interface Project { id: string; name: string; createdAt: number; updatedAt: number }
@@ -39,7 +41,7 @@ export interface TrashItem { kind: TrashKind; id: string; name: string }
 export interface Usage { kind: 'character' | 'generation' | 'storyboard' | 'montage'; id: string; name: string }
 
 export interface Storyboard {
-  id: string; projectId: string; name: string; ratio: Ratio; createdAt: number; updatedAt: number
+  id: string; projectId: string; name: string; ratio: VideoRatio; createdAt: number; updatedAt: number
 }
 export interface StoryboardStep {
   id: string; storyboardId: string; position: number; name: string; prompt: string

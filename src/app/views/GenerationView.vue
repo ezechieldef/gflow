@@ -11,6 +11,7 @@ import UiIcon from '../components/ui/UiIcon.vue'
 import UiInput from '../components/ui/UiInput.vue'
 import UiMenu from '../components/ui/UiMenu.vue'
 import UiTopBar from '../components/ui/UiTopBar.vue'
+import type { VideoRatio } from '../../storage/types'
 import { formatDuration, formatRatio, mediaLabel } from '../format'
 import ConfirmDialog from '../components/ConfirmDialog.vue'
 import { downloadAsset } from '../download'
@@ -139,7 +140,7 @@ async function remove() {
         </section>
       </div>
       <p v-else class="muted detail-page">Génération introuvable.</p>
-      <AddToMontageDialog v-if="addingToMontage && asset && gen" :asset="asset" :ratio="gen.settings.ratio" @close="addingToMontage = false" @added="openMontage" />
+      <AddToMontageDialog v-if="addingToMontage && asset && gen" :asset="asset" :ratio="(gen.settings.ratio as VideoRatio)" @close="addingToMontage = false" @added="openMontage" />
       <ConfirmDialog v-if="deleting" :message="deleteMessage" confirm-label="Déplacer en corbeille" @confirm="remove" @cancel="deleting = false" />
     </main>
   </AppShell>

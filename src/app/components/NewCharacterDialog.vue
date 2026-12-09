@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { IMAGE_RATIOS } from '../format'
 import { computed, ref } from 'vue'
 import type { Ratio } from '../../storage/types'
 import { createCharacterFromAsset, createCharacterFromPrompt } from '../services/characters'
@@ -62,7 +63,7 @@ async function create() {
     </div>
     <template v-if="mode === 'prompt'">
       <textarea v-model="prompt" data-test="char-prompt" aria-label="Prompt du personnage" placeholder="Décrivez le personnage (le portrait puis le corps seront générés)" />
-      <select v-model="ratio" aria-label="Ratio"><option value="9:16">9:16</option><option value="16:9">16:9</option></select>
+      <select v-model="ratio" aria-label="Ratio"><option v-for="r in IMAGE_RATIOS" :key="r" :value="r">{{ r }}</option></select>
     </template>
     <input v-else-if="mode === 'import'" type="file" aria-label="Importer une image" accept="image/*" @change="file = ($event.target as HTMLInputElement).files?.[0] ?? null" />
     <select v-else v-model="assetId" data-test="char-asset" aria-label="Image du projet">

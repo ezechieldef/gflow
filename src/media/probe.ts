@@ -47,7 +47,7 @@ function probeVideo(blob: Blob): Promise<MediaInfo> {
   })
 }
 
-const NUM: Record<Ratio, number> = { '16:9': 16 / 9, '9:16': 9 / 16 }
+const NUM: Record<Ratio, number> = { '1:1': 1, '9:16': 9 / 16, '3:4': 3 / 4, '4:3': 4 / 3, '16:9': 16 / 9 }
 
 export function ratioBadge(requested: Ratio, actual: { width: number; height: number }): 'ok' | 'format-different' {
   const r = actual.width / actual.height

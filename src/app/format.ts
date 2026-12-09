@@ -1,4 +1,8 @@
-import type { Asset, MediaKind, Ratio } from '../storage/types'
+import type { Asset, MediaKind, Ratio, VideoRatio } from '../storage/types'
+
+/** Formats proposés (ordre du sélecteur) ; les vidéos n'acceptent que 9:16 et 16:9. */
+export const IMAGE_RATIOS: readonly Ratio[] = ['1:1', '9:16', '3:4', '4:3', '16:9']
+export const VIDEO_RATIOS: readonly VideoRatio[] = ['9:16', '16:9']
 
 export function formatDuration(seconds?: number | null): string | null {
   if (seconds == null || !Number.isFinite(seconds) || seconds < 0) return null

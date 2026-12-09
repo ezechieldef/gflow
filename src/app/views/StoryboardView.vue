@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
-import type { Ratio, StepDraft, StoryboardStep } from '../../storage/types'
+import type { VideoRatio, StepDraft, StoryboardStep } from '../../storage/types'
 import { safeName } from '../../storage/file-store'
 import AppShell from '../components/AppShell.vue'
 import ConfirmDialog from '../components/ConfirmDialog.vue'
@@ -40,7 +40,7 @@ const deleting = ref<StoryboardStep | 'board' | null>(null)
 const busy = ref(new Set<string>())
 const creatingMontage = ref(false)
 const ratios = [['16:9', '16:9'], ['9:16', '9:16']] as const
-const ratio = computed<Ratio>({ get: () => board.value?.ratio ?? '16:9', set: value => updateBoard(board.value!.name, value) })
+const ratio = computed<VideoRatio>({ get: () => board.value?.ratio ?? '16:9', set: value => updateBoard(board.value!.name, value) })
 watch(id, () => { error.value = ''; deleting.value = null; importing.value = false })
 const deleteMessage = computed(() => {
   const item = deleting.value
@@ -55,7 +55,7 @@ async function apply(action: () => unknown) {
   try { await action(); revision.value++ }
   catch (e) { error.value = (e as Error).message }
 }
-function updateBoard(name: string, newRatio: Ratio) {
+function updateBoard(name: string, newRatio: VideoRatio) {
   void apply(() => repo.editing.updateStoryboard(id.value, name, newRatio))
 }
 function saveStep(stepId: string, draft: StepDraft) {
