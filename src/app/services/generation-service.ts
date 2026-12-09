@@ -20,6 +20,8 @@ export interface SubmitInput {
   target?: { characterId: string; kind: ImageKind }
   /** Prompt final modifié par l'utilisateur ; envoyé tel quel. */
   finalPromptOverride?: string
+  /** Portrait ciblé : une fois réussi, lance le corps avec le portrait en référence. */
+  chainBody?: { prompt: string }
 }
 
 export interface ServiceOptions {
@@ -76,7 +78,7 @@ export class GenerationService {
     const g = this.repos.createGeneration({
       projectId: input.projectId, type: input.kind, prompt: input.text,
       finalPrompt: input.finalPromptOverride?.trim() ? input.finalPromptOverride : finalPrompt,
-      settings: { ratio: input.ratio },
+      settings: { ratio: input.ratio, ...(input.chainBody ? { chainBody: input.chainBody.prompt } : {}) },
       targetCharacterId: input.target?.characterId, targetKind: input.target?.kind,
     }, input.ingredients)
     this.enqueue(g, files)
@@ -149,5 +151,15 @@ export class GenerationService {
     this.repos.updateGeneration(g.id, {
       status: 'terminée', assetId: asset.id, error: null, finishedAt: Date.now(), geminiUrl: geminiUrl ?? null,
     })
+    if (target && g.targetKind === 'portrait' && typeof g.settings.chainBody === 'string') {
+      try {
+        await this.submit({
+          projectId: g.projectId, text: g.settings.chainBody, kind: 'image', ratio: g.settings.ratio,
+          ingredients: [{ type: 'asset', refId: asset.id }], target: { characterId: g.targetCharacterId!, kind: 'body' },
+        })
+      } catch (e) {
+        console.error('Corps non lancé après le portrait :', e)
+      }
+    }
   }
 }

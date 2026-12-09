@@ -1,10 +1,12 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
-import { useRoute } from 'vue-router'
+import { useRoute, useRouter } from 'vue-router'
 import AssetThumb from '../components/AssetThumb.vue'
 import PromptBar from '../components/PromptBar.vue'
 import Sidebar from '../components/Sidebar.vue'
 import TaskPanel from '../components/TaskPanel.vue'
+import NewCharacterDialog from '../components/NewCharacterDialog.vue'
+import NewSceneDialog from '../components/NewSceneDialog.vue'
 import { useProject } from '../stores/project'
 import { useTasks } from '../stores/tasks'
 import type { SubmitInput } from '../services/generation-service'
@@ -16,6 +18,13 @@ const proj = useProject(() => pid.value)
 const tasks = useTasks()
 const error = ref<string | null>(null)
 const notice = ref<string | null>(null)
+const dialog = ref<'character' | 'scene' | null>(null)
+const router = useRouter()
+function created(kind: 'character' | 'scene', id: string) {
+  dialog.value = null
+  proj.refresh()
+  void router.push(`/p/${pid.value}/${kind}/${id}`)
+}
 
 async function onSubmit(input: SubmitInput) {
   error.value = null
@@ -43,7 +52,7 @@ const show = (s: string) => section.value === 'all' || section.value === s
         <p v-if="!proj.project.value" class="muted">Projet introuvable.</p>
 
         <section v-if="show('characters')">
-          <h2>Personnages</h2>
+          <div class="row" style="justify-content: space-between"><h2>Personnages</h2><button data-test="new-character" @click="dialog = 'character'">+ Nouveau personnage</button></div>
           <p v-if="!proj.characters.value.length" class="muted">Aucun personnage pour l’instant.</p>
           <div class="grid">
             <router-link v-for="c in proj.characters.value" :key="c.id" :to="`/p/${pid}/character/${c.id}`" class="card tile">
@@ -53,7 +62,7 @@ const show = (s: string) => section.value === 'all' || section.value === s
         </section>
 
         <section v-if="show('scenes')">
-          <h2>Scènes</h2>
+          <div class="row" style="justify-content: space-between"><h2>Scènes</h2><button data-test="new-scene" @click="dialog = 'scene'">+ Nouvelle scène</button></div>
           <p v-if="!proj.scenes.value.length" class="muted">Aucune scène pour l’instant.</p>
           <div class="grid">
             <router-link v-for="s in proj.scenes.value" :key="s.id" :to="`/p/${pid}/scene/${s.id}`" class="card tile">
@@ -88,6 +97,9 @@ const show = (s: string) => section.value === 'all' || section.value === s
           </div>
         </section>
       </div>
+
+      <NewCharacterDialog v-if="dialog === 'character'" :project-id="pid" @created="created('character', $event)" @close="dialog = null" />
+      <NewSceneDialog v-if="dialog === 'scene'" :project-id="pid" @created="created('scene', $event)" @close="dialog = null" />
 
       <footer class="foot">
         <p v-if="error" data-test="error" class="badge err">{{ error }}</p>

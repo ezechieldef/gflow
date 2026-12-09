@@ -25,6 +25,7 @@ export const useTasks = defineStore('tasks', () => {
   return {
     paused, version, inject,
     start: () => void get(),
+    service: () => get(),
     submit: (...a: Parameters<GenerationService['submit']>) => get().submit(...a),
     retry: (id: string) => get().retry(id),
     cancel: (id: string) => get().cancel(id),
