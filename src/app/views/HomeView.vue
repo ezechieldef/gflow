@@ -83,15 +83,15 @@ async function confirmDelete() {
 </template>
 
 <style scoped>
-.home-header { border-bottom: 1px solid var(--color-outline); padding: 1rem clamp(1rem, 4vw, 3rem); }
+.home-header { padding: 1rem clamp(1rem, 4vw, 3rem); }
 .home-brand { display: inline-flex; align-items: center; gap: .6rem; font-size: 1rem; font-weight: 700; }
-.home-brand svg { color: var(--color-violet); }
+.home-brand svg { color: #fff; }
 .home-content { max-width: 90rem; padding: clamp(1rem, 4vw, 3rem); margin-inline: auto; }
 .home-content h1 { margin: 0; }
-.home-empty { margin-top: 2rem; min-height: 15rem; display: grid; place-content: center; justify-items: center; gap: .9rem; border: 1px dashed var(--color-outline); border-radius: var(--radius-panel); text-align: center; }
-.home-empty svg { color: var(--color-violet); width: 36px; height: 36px; }
+.home-empty { margin-top: 2rem; min-height: 15rem; display: grid; place-content: center; justify-items: center; gap: .9rem; border-radius: var(--radius-panel); text-align: center; }
+.home-empty svg { color: #fff; width: 36px; height: 36px; }
 .project-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 16rem), 1fr)); gap: 1rem; margin-top: 1.5rem; }
-.project-card { background: var(--color-surface); border: 1px solid var(--color-outline); border-radius: var(--radius-panel); overflow: hidden; }
+.project-card { background: var(--color-surface); border-radius: var(--radius-panel); overflow: hidden; }
 .project-cover { display: grid; aspect-ratio: 16 / 9; place-items: center; overflow: hidden; background: radial-gradient(ellipse at bottom, #31274b, var(--color-raised) 72%); }
 .project-cover > svg { width: 38px; height: 38px; }
 .project-cover :deep(.media-card) { width: 100%; }

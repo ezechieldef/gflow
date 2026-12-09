@@ -132,11 +132,11 @@ function choose(picked: PickerIngredient, asset?: Asset) {
 </template>
 
 <style scoped>
-.step-card { display: grid; gap: .85rem; min-width: 0; padding: 1rem; border: 1px solid var(--color-outline); border-radius: var(--radius-panel); background: var(--color-surface); overflow-wrap: anywhere; }
+.step-card { display: grid; gap: .85rem; min-width: 0; padding: 1rem; border-radius: var(--radius-panel); background: var(--color-surface); overflow-wrap: anywhere; }
 .step-card h3 { margin: 0; }
-.step-number { display: grid; place-items: center; min-width: 2rem; height: 2rem; border-radius: .65rem; background: var(--color-raised); color: var(--color-violet); font-variant-numeric: tabular-nums; }
+.step-number { display: grid; place-items: center; min-width: 2rem; height: 2rem; border-radius: .65rem; background: var(--color-raised); color: #fff; font-variant-numeric: tabular-nums; }
 .step-fields { display: grid; grid-template-columns: repeat(auto-fit,minmax(min(100%,12rem),1fr)); gap: .75rem; }
-.step-chip { display: inline-flex; align-items: center; gap: .25rem; max-width: 100%; padding-inline-start: .2rem; border: 1px solid var(--color-outline); border-radius: 999px; background: var(--color-raised); }
+.step-chip { display: inline-flex; align-items: center; gap: .25rem; max-width: 100%; padding-inline-start: .2rem; border-radius: 999px; background: var(--color-raised); }
 .step-chip :deep(.media-card) { width: 24px; flex: none; }
 .step-chip :deep(.action) { width: 28px; min-height: 30px; }
 .step-chip :deep(.action svg) { width: 14px; }
@@ -145,7 +145,7 @@ function choose(picked: PickerIngredient, asset?: Asset) {
 .takes { display: grid; grid-template-columns: repeat(auto-fill,minmax(min(100%,9rem),1fr)); gap: .5rem; margin-top: .5rem; }
 .take { min-width: 0; display: grid; align-content: start; gap: .3rem; font-size: .8125rem; }
 .take > button { display: grid; gap: .3rem; padding: .3rem; text-align: start; }
-.take > button[aria-pressed="true"] { border-color: var(--color-violet); }
+.take > button[aria-pressed="true"] { outline: 2px solid #fff; }
 .take > button:disabled { opacity: 1; background: var(--color-canvas); }
 .generate-step { justify-self: end; }
 </style>

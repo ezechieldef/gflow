@@ -142,8 +142,8 @@ async function remove() {
 .media-facts { display: flex; flex-wrap: wrap; gap: .8rem 1.5rem; margin: .75rem .25rem 0; font-size: .8125rem; font-variant-numeric: tabular-nums; }
 .media-facts dt { color: var(--color-subtle); }
 .media-facts dd { margin: .15rem 0 0; font-weight: 600; }
-.final-text { margin-top: .5rem; padding: .65rem; border: 1px solid var(--color-outline); border-radius: var(--radius-control); background: var(--color-canvas); color: var(--color-subtle); white-space: pre-wrap; }
+.final-text { margin-top: .5rem; padding: .65rem; border-radius: var(--radius-control); background: var(--color-canvas); color: var(--color-subtle); white-space: pre-wrap; }
 .ingredient-list { display: flex; flex-wrap: wrap; gap: .4rem; }
-.ingredient-list li { padding: .25rem .55rem .25rem .25rem; border-radius: 999px; border: 1px solid var(--color-outline); font-size: .8125rem; }
+.ingredient-list li { padding: .25rem .55rem .25rem .25rem; border-radius: 999px; font-size: .8125rem; }
 .ingredient-list :deep(.media-card) { width: 26px; flex: none; }
 </style>

@@ -134,7 +134,7 @@ function confirmDelete() {
 </template>
 
 <style scoped>
-.editor-header { display: flex; align-items: end; justify-content: space-between; flex-wrap: wrap; gap: 1rem; border-bottom: 1px solid var(--color-outline); padding-bottom: 1rem; }
+.editor-header { display: flex; align-items: end; justify-content: space-between; flex-wrap: wrap; gap: 1rem; padding-bottom: 1rem; }
 .board-identity { display: grid; gap: .45rem; min-width: min(100%, 18rem); justify-items: start; }
 .board-identity label { width: 100%; }
 .steps { display: grid; gap: 1rem; margin-top: 1rem; }

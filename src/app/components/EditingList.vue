@@ -87,9 +87,9 @@ function importSteps(steps: StepDraft[], title: string) {
 
 <style scoped>
 .editing-items { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 14rem), 1fr)); gap: .8rem; }
-.editing-tile, .editing-empty { display: grid; justify-items: start; gap: .5rem; padding: 1rem; border: 1px solid var(--color-outline); border-radius: var(--radius-panel); }
+.editing-tile, .editing-empty { display: grid; justify-items: start; gap: .5rem; padding: 1rem; border-radius: var(--radius-panel); }
 .editing-tile { background: var(--color-surface); color: var(--color-ink); overflow-wrap: anywhere; }
-.editing-tile:hover { border-color: var(--color-violet); }
-.editing-tile svg, .editing-empty svg { color: var(--color-violet); }
+.editing-tile:hover { outline: 2px solid #fff; }
+.editing-tile svg, .editing-empty svg { color: #fff; }
 .editing-empty { display: flex; align-items: center; border-style: dashed; }
 </style>

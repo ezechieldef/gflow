@@ -253,7 +253,7 @@ async function downloadExport() {
 </template>
 
 <style scoped>
-.editor-header { display: flex; align-items: end; justify-content: space-between; flex-wrap: wrap; gap: 1rem; border-bottom: 1px solid var(--color-outline); padding-bottom: 1rem; }
+.editor-header { display: flex; align-items: end; justify-content: space-between; flex-wrap: wrap; gap: 1rem; padding-bottom: 1rem; }
 .montage-identity { display: grid; gap: .45rem; min-width: min(100%, 18rem); justify-items: start; }
 .montage-identity label { width: 100%; }
 .montage-columns, .timeline-panel { margin-top: 1rem; }
@@ -263,5 +263,5 @@ async function downloadExport() {
 .export-message ul { list-style: disc; padding-inline-start: 1.3rem; color: var(--color-warning); }
 .video-picker { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: .5rem; max-height: 50dvh; overflow: auto; }
 .video-picker button { min-width: 0; padding: .3rem; text-align: start; font-size: .75rem; }
-video, progress, input[type="range"] { accent-color: var(--color-violet); }
+video, progress, input[type="range"] { accent-color: #fff; }
 </style>

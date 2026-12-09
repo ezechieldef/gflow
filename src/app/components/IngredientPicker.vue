@@ -60,10 +60,10 @@ function toggle(e: Entry) {
 </template>
 
 <style scoped>
-.picker { display: grid; gap: .55rem; max-height: min(42dvh, 24rem); overflow: auto; padding: .8rem; border: 1px solid var(--color-outline); border-radius: var(--radius-panel); background: var(--color-surface); box-shadow: 0 14px 45px #0009; }
+.picker { display: grid; gap: .55rem; max-height: min(42dvh, 24rem); overflow: auto; padding: .8rem; border-radius: var(--radius-panel); background: var(--color-surface); box-shadow: 0 14px 45px #0009; }
 .tabs { flex-wrap: wrap; gap: .15rem; }
 .tabs button { min-height: 30px; font-size: .75rem; }
 .list { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 7.25rem), 1fr)); align-items: start; gap: .4rem; }
 .item { min-width: 0; padding: .2rem; text-align: left; background: var(--color-canvas); }
-.item.on { border-color: var(--color-violet); background: #302746; }
+.item.on { outline: 2px solid #fff; background: #302746; }
 </style>

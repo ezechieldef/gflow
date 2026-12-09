@@ -20,6 +20,15 @@ const paths = {
   close: 'M6 6l12 12 M18 6L6 18',
   arrowUp: 'M12 20V4 M5 11l7-7 7 7',
   arrowRight: 'M4 12h16 M13 5l7 7-7 7',
+  more: 'M5 12h.01 M12 12h.01 M19 12h.01',
+  moreVertical: 'M12 5h.01 M12 12h.01 M12 19h.01',
+  filter: 'M4 6h16 M7 12h10 M10 18h4',
+  search: 'M21 21l-4.3-4.3 M18 11a7 7 0 1 1-14 0 7 7 0 0 1 14 0z',
+  download: 'M12 4v12 M7 11l5 5 5-5 M4 20h16',
+  back: 'M20 12H4 M11 5l-7 7 7 7',
+  star: 'M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1L3.2 9.5l6.1-.9L12 3z',
+  retry: 'M20 11a8 8 0 1 0-2.3 5.7 M20 4v7h-7',
+  expand: 'M4 9V4h5 M20 9V4h-5 M4 15v5h5 M20 15v5h-5',
   clock: 'M22 12a10 10 0 1 1-20 0 10 10 0 0 1 20 0z M12 6v6l4 2',
 } as const
 

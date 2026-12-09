@@ -25,8 +25,9 @@ onBeforeUnmount(() => dialog.value?.close?.())
 </template>
 
 <style scoped>
-.modal { position: fixed; inset: 0; margin: auto; padding: 0; width: min(30rem, calc(100% - 2rem)); max-height: calc(100dvh - 2rem); overflow: auto; color: var(--color-ink); background: var(--color-surface); border: 1px solid var(--color-outline); border-radius: var(--radius-panel); box-shadow: 0 24px 72px #0008; }
-.modal::backdrop { background: #08080bb8; }
+.modal { position: fixed; inset: 0; margin: auto; padding: 0; width: min(30rem, calc(100% - 2rem)); max-height: calc(100dvh - 2rem); overflow: auto; color: var(--color-ink); background: var(--color-raised); border: 0; border-radius: var(--radius-panel); box-shadow: 0 24px 72px #000a; animation: pop 180ms ease; }
+.modal::backdrop { background: #0009; -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); }
 .modal-content { display: grid; gap: .8rem; padding: 1.25rem; }
 .modal-content h2 { margin: 0; }
+@keyframes pop { from { opacity: 0; transform: translateY(6px); } }
 </style>

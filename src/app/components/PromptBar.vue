@@ -143,19 +143,19 @@ defineExpose({
 </template>
 
 <style scoped>
-.composer { anchor-name: --composer; position: relative; display: grid; gap: .35rem; padding: .6rem .7rem; border: 1px solid var(--color-outline); border-radius: 24px; background: var(--color-surface); box-shadow: 0 14px 45px #0009; }
+.composer { anchor-name: --composer; position: relative; display: grid; gap: .35rem; padding: .6rem .7rem; border-radius: 24px; background: var(--color-surface); box-shadow: 0 14px 45px #0009; }
 .compose-main { display: flex; align-items: start; flex-wrap: wrap; gap: .4rem; }
-.compose-main > button { background: var(--color-raised); border: 1px solid var(--color-outline); border-radius: 50%; margin-top: .15rem; }
+.compose-main > button { background: var(--color-raised); border-radius: 50%; margin-top: .15rem; }
 .prompt-text { flex: 1 1 12rem; resize: vertical; background: transparent; border-color: transparent; min-height: 2.8rem; max-height: 21dvh; }
 .chips { display: flex; flex-wrap: wrap; align-items: center; gap: .3rem; max-height: 4.75rem; overflow: auto; }
-.ingredient-chip { display: inline-flex; align-items: center; gap: .35rem; padding: .14rem .2rem; border: 1px solid var(--color-outline); background: var(--color-raised); border-radius: 999px; font-size: .75rem; }
+.ingredient-chip { display: inline-flex; align-items: center; gap: .35rem; padding: .14rem .2rem; background: var(--color-raised); border-radius: 999px; font-size: .75rem; }
 .chip-thumb { width: 22px; }
 .chip-label { max-width: 8rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .chip-remove { width: 24px; min-height: 24px; padding: 0; border-radius: 50%; }
 .chip-remove svg { width: 14px; height: 14px; }
 .composer-tools { display: flex; align-items: center; justify-content: space-between; gap: .4rem; }
 .settings { display: flex; align-items: center; flex-wrap: wrap; gap: .3rem; }
-.duration { display: flex; align-items: center; gap: .25rem; padding: 0 .35rem; background: var(--color-canvas); color: var(--color-subtle); border: 1px solid var(--color-outline); border-radius: var(--radius-control); font-size: .8125rem; }
+.duration { display: flex; align-items: center; gap: .25rem; padding: 0 .35rem; background: var(--color-canvas); color: var(--color-subtle); border-radius: var(--radius-control); font-size: .8125rem; }
 .duration svg { width: 14px; }
 .duration select { width: auto; padding: .4rem .15rem; background: transparent; border-color: transparent; }
 .generate { min-height: 41px; width: 41px; flex: none; padding: 0; border-radius: 50%; }

@@ -30,8 +30,8 @@ const active = computed(() => props.generations.filter(g => g.status === 'en_cou
 <style scoped>
 .task-stack { display: grid; gap: .35rem; justify-items: end; max-height: min(20dvh, 10rem); overflow: auto; }
 .task-stack.empty { display: none; }
-.task-toast { display: flex; align-items: center; flex-wrap: wrap; gap: .35rem; min-width: 0; max-width: 100%; background: var(--color-surface); border: 1px solid var(--color-outline); border-radius: 16px; padding: .22rem .5rem; font-size: .75rem; }
-.task-toast svg { flex: none; width: 16px; color: var(--color-violet); }
+.task-toast { display: flex; align-items: center; flex-wrap: wrap; gap: .35rem; min-width: 0; max-width: 100%; background: var(--color-surface); border-radius: 16px; padding: .22rem .5rem; font-size: .75rem; }
+.task-toast svg { flex: none; width: 16px; color: #fff; }
 .task-toast.quota { color: var(--color-warning); }
 .task-toast button { min-height: 27px; padding: .18rem .4rem; }
 .task-title { flex: 1 1 7rem; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }

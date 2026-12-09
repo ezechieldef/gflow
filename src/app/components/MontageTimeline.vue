@@ -93,19 +93,19 @@ function keyTrim(event: KeyboardEvent, clip: MontageClip, side: 'start' | 'end')
 .timeline-scroller { overflow-x: auto; padding: .25rem; }
 .timeline-track { min-width: max(100%, var(--timeline-pixels)); position: relative; }
 .timeline-row { display: flex; gap: 3px; min-width: 100%; }
-.timeline-clip { position: relative; min-width: 0; flex-basis: 0; height: 65px; border: 1px solid var(--color-outline); border-radius: 8px; background: var(--color-raised); }
-.timeline-clip.selected, .timeline-clip.over { border-color: var(--color-violet); }
-.timeline-clip.over { box-shadow: inset 2px 0 var(--color-violet); }
+.timeline-clip { position: relative; min-width: 0; flex-basis: 0; height: 65px; border-radius: 8px; background: var(--color-raised); }
+.timeline-clip.selected, .timeline-clip.over { outline: 2px solid #fff; }
+.timeline-clip.over { box-shadow: inset 2px 0 #fff; }
 .clip-body { position: relative; display: block; width: 100%; height: 100%; padding: 0; overflow: hidden; border: 0; cursor: grab; text-align: left; }
 .clip-body :deep(.media-frame), .clip-body :deep(.thumb) { width: 100%; height: 63px; }
 .speed { position: absolute; bottom: .2rem; left: .65rem; color: white; background: #101014e8; font: 600 .75rem var(--font-sans); padding: .1rem .22rem; border-radius: 4px; pointer-events: none; }
 .trim-handle { position: absolute; top: 0; bottom: 0; width: 9px; padding: 0; border: 0; border-radius: 3px; background: #111114c9; cursor: ew-resize; touch-action: none; }
-.trim-handle::after { content: ''; position: absolute; width: 2px; height: 15px; border-radius: 3px; background: var(--color-violet); inset: 0; margin: auto; }
+.trim-handle::after { content: ''; position: absolute; width: 2px; height: 15px; border-radius: 3px; background: #fff; inset: 0; margin: auto; }
 .trim-handle.start { left: 0; }
 .trim-handle.end { right: 0; }
 .seek-row { position: static; }
-.seek-row input { display: block; margin: 0; padding: .2rem 0; min-height: 22px; accent-color: var(--color-violet); background: transparent; }
-.playhead { position: absolute; top: 0; bottom: 13px; width: 2px; background: var(--color-violet); pointer-events: none; z-index: 1; }
+.seek-row input { display: block; margin: 0; padding: .2rem 0; min-height: 22px; accent-color: #fff; background: transparent; }
+.playhead { position: absolute; top: 0; bottom: 13px; width: 2px; background: #fff; pointer-events: none; z-index: 1; }
 .ruler { display: flex; justify-content: space-between; font-size: .75rem; }
 .trim-readout { margin-top: .3rem; }
 </style>

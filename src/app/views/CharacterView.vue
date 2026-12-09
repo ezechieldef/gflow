@@ -127,7 +127,7 @@ async function rerun(id: string) {
 .character-preview { display: grid; gap: .65rem; }
 .versions { flex-wrap: wrap; }
 .version { width: 56px; padding: 2px; }
-.version[aria-pressed="true"] { border-color: var(--color-violet); }
-.history, .history-entry { border-top: 1px solid var(--color-outline); padding-top: .7rem; }
+.version[aria-pressed="true"] { outline: 2px solid #fff; }
+.history, .history-entry { padding-top: .7rem; }
 .history-entry { margin-top: .6rem; display: grid; gap: .4rem; }
 </style>

@@ -12,7 +12,8 @@ const model = defineModel<T>({ required: true })
 </template>
 
 <style scoped>
-.segment { display: inline-flex; gap: 2px; padding: 3px; border: 1px solid var(--color-outline); border-radius: var(--radius-control); background: var(--color-canvas); }
-.segment button { min-height: 30px; padding: .2rem .6rem; background: transparent; border-color: transparent; color: var(--color-subtle); font-size: .8125rem; }
-.segment button[aria-pressed="true"] { background: var(--color-raised); color: var(--color-ink); }
+.segment { display: inline-flex; gap: 2px; padding: 3px; border-radius: 9999px; background: var(--color-surface); }
+.segment button { min-height: 32px; padding: .2rem .8rem; background: transparent; border-radius: 9999px; color: var(--color-subtle); font-size: .8125rem; }
+.segment button:hover:not(:disabled) { background: var(--color-raised); }
+.segment button[aria-pressed="true"] { background: var(--color-overlay); color: #fff; }
 </style>

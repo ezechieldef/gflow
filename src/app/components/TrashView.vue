@@ -43,8 +43,8 @@ async function empty() {
 </template>
 
 <style scoped>
-.trash-entry, .trash-empty { border: 1px solid var(--color-outline); border-radius: var(--radius-panel); padding: .85rem 1rem; margin-bottom: .5rem; }
+.trash-entry, .trash-empty { border-radius: var(--radius-panel); padding: .85rem 1rem; margin-bottom: .5rem; }
 .trash-entry { background: var(--color-surface); overflow-wrap: anywhere; }
 .trash-empty { display: flex; align-items: center; gap: .65rem; min-height: 70px; border-style: dashed; }
-.trash-empty svg { color: var(--color-violet); }
+.trash-empty svg { color: #fff; }
 </style>

@@ -27,7 +27,7 @@ const collapsed = ref(typeof matchMedia !== 'undefined' && matchMedia('(max-widt
 .app-shell { display: grid; grid-template-columns: var(--rail-width) minmax(0, 1fr); min-height: 100dvh; --rail-width: 12rem; }
 .app-shell.collapsed { --rail-width: 4rem; }
 .shell-body { display: flex; flex-direction: column; min-width: 0; }
-.project-header { display: flex; gap: .65rem; align-items: center; min-height: 65px; padding: .65rem clamp(.5rem, 2.6vw, 2.25rem); border-bottom: 1px solid var(--color-outline); }
+.project-header { display: flex; gap: .65rem; align-items: center; min-height: 65px; padding: .65rem clamp(.5rem, 2.6vw, 2.25rem); }
 .project-header h1 { margin: 0; font-size: 1rem; overflow-wrap: anywhere; }
 @media (max-width: 480px) { .app-shell.collapsed { --rail-width: 3rem; } }
 </style>

@@ -188,19 +188,19 @@ async function retry(id: string) {
 .main { flex: 1; display: flex; flex-direction: column; min-width: 0; }
 .content { flex: 1; padding: clamp(.85rem, 2.6vw, 2.25rem); display: grid; gap: 1.65rem; align-content: start; }
 .gallery-header, .section-header { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: .65rem; }
-.gallery-header { padding-bottom: 1rem; border-bottom: 1px solid var(--color-outline); }
+.gallery-header { padding-bottom: 1rem; }
 .gallery-heading h2 { font-size: 1.75rem; margin: 0; }
 .gallery-heading p { margin-top: .2rem; font-size: .8125rem; }
 .gallery-sort { width: auto; min-height: 38px; font-size: .8125rem; }
 .section-header, .section-title { margin-bottom: .75rem; }
 .section-header h2 { margin: 0; }
 .media-columns { columns: 16rem; column-gap: .85rem; }
-.gallery-tile { width: 100%; display: flow-root; break-inside: avoid; margin-bottom: .85rem; padding: .35rem; color: var(--color-ink); background: var(--color-surface); border: 1px solid var(--color-outline); border-radius: var(--radius-panel); }
+.gallery-tile { width: 100%; display: flow-root; break-inside: avoid; margin-bottom: .85rem; padding: .35rem; color: var(--color-ink); background: var(--color-surface); border-radius: var(--radius-panel); }
 .gallery-tile:hover { border-color: var(--color-subtle); }
 .media-link { display: block; border-radius: .8rem; }
 .retry { margin: .35rem .3rem .1rem; }
-.drop, .gallery-empty { display: flex; align-items: center; flex-wrap: wrap; min-height: 70px; gap: .65rem; padding: .85rem 1rem; border: 1px dashed var(--color-outline); border-radius: var(--radius-panel); color: var(--color-subtle); }
-.drop svg, .gallery-empty svg { color: var(--color-violet); flex: none; }
+.drop, .gallery-empty { display: flex; align-items: center; flex-wrap: wrap; min-height: 70px; gap: .65rem; padding: .85rem 1rem; border-radius: var(--radius-panel); color: var(--color-subtle); }
+.drop svg, .gallery-empty svg { color: #fff; flex: none; }
 .drop input { width: auto; max-width: 100%; margin-inline-start: auto; font-size: .8125rem; }
 .media-actions { padding-inline: .25rem; }
 .media-actions button { margin-inline-start: auto; }
