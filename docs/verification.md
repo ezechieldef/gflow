@@ -21,4 +21,5 @@ Page de test : `cd dist && python3 -m http.server 5173`, puis `http://localhost:
 - Constaté : une génération créée alors que le service worker ne la connaissait pas (ancienne version de l'extension) reste « en_attente » indéfiniment dans la base. À traiter : réconcilier au démarrage les générations en_attente/en_cours absentes de la file.
 - Réconciliation : la génération orpheline est passée en « échec » (« Génération interrompue… ») au rechargement de l'app. **OK**.
 - Vidéo « Une pomme rouge qui tourne lentement sur fond blanc » (16:9) : terminée en ~70 s, fichier 1280×720, 10 s, relu depuis le dossier. **OK**.
-- Non testé : refus, quota, redémarrage du service worker en cours de tâche.
+- Refus : « Mickey Mouse de Disney qui danse… » refusé par Gemini (« …intérêts de fournisseurs de contenu tiers »), tâche en « échec » avec le message et « Relancer ». **OK**. Le texte était suivi de noms d'icônes (`thumb_up…`), corrigé. Un prompt de guerre violente n'a PAS été refusé (vidéo générée).
+- Non testé : quota, redémarrage du service worker en cours de tâche.

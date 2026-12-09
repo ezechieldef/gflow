@@ -18,6 +18,9 @@ export const SELECTORS = {
   video: ['[data-test-id="model-response"] video[src]', 'video[src]'],
 }
 
+/** Noms d'icônes (ligatures Material) de la barre d'actions, collés en fin de texte de la réponse. */
+export const TRAILING_ICONS = /(?:thumb_up|thumb_down|refresh|content_copy|more_horiz|volume_up|share|edit)+\s*$/
+
 export const TEXTS = {
   uploadItem: /importer des fichiers|upload files?/i,
   mode: { image: /cr[ée]e[rz] des images|create images?/i, video: /cr[ée]e[rz] des vid[ée]os|create videos?/i },
@@ -174,7 +177,7 @@ export function createGeminiAdapter(doc: Document, opts: AdapterOptions = {}) {
         const quota = TEXTS.quota.find(r => r.test(text))
         if (quota) return { ok: false, code: 'quota', message: 'Quota Gemini atteint.' }
         if (TEXTS.refusal.some(r => r.test(text)))
-          return { ok: false, code: 'refus', message: `Gemini a refusé : ${text.slice(0, 200)}` }
+          return { ok: false, code: 'refus', message: `Gemini a refusé : ${text.replace(TRAILING_ICONS, '').trim().slice(0, 200)}` }
         return null
       }
       const r = await waitFor(probe, timeoutMs)

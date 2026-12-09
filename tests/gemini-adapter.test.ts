@@ -79,6 +79,11 @@ describe('gemini-adapter', () => {
     page(INPUT + '<div data-test-id="model-response">Je ne peux pas créer ce type de vidéo. Puis-je vous aider avec autre chose ?</div>')
     expect(await adapter.awaitOutcome('video', 200)).toMatchObject({ ok: false, code: 'refus' })
   })
+  it('refus réel : les noms d\'icônes de la barre d\'outils ne polluent pas le message', async () => {
+    page(INPUT + '<div data-test-id="model-response">Je ne peux pas générer la vidéo demandée en raison des intérêts de fournisseurs de contenu tiers. Puis-je vous aider avec autre chose ?thumb_upthumb_downrefreshcontent_copymore_horiz</div>')
+    const r = await adapter.awaitOutcome('video', 200)
+    expect(r).toEqual({ ok: false, code: 'refus', message: 'Gemini a refusé : Je ne peux pas générer la vidéo demandée en raison des intérêts de fournisseurs de contenu tiers. Puis-je vous aider avec autre chose ?' })
+  })
   it('AdapterError porte code et étape', () => {
     const e = new AdapterError('interface', 'x', 'send')
     expect(e).toMatchObject({ code: 'interface', step: 'send' })
