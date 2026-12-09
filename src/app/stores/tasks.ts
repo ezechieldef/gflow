@@ -1,7 +1,7 @@
 import { defineStore } from 'pinia'
 import { markRaw, shallowRef } from 'vue'
 import { GenerationService } from '../services/generation-service'
-import { chromeBridge } from '../sw-bridge'
+import { selectBridge } from '../sw-bridge'
 import { useWorkspace } from './workspace'
 
 export const useTasks = defineStore('tasks', () => {
@@ -13,7 +13,7 @@ export const useTasks = defineStore('tasks', () => {
     if (service) return service
     const ws = useWorkspace()
     if (!ws.repos) throw new Error('Aucun dossier ouvert.')
-    service = markRaw(new GenerationService(ws.repos, chromeBridge))
+    service = markRaw(new GenerationService(ws.repos, selectBridge()))
     service.subscribe(() => { paused.value = service!.paused; version.value++ })
     service.start()
     return service

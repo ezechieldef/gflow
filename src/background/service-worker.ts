@@ -17,7 +17,13 @@ chrome.action.onClicked.addListener(async () => {
   }
 })
 
-const toApp = (m: SwToApp) => chrome.runtime.sendMessage(m).catch(() => {})
+// Pages hors extension (test sur localhost) connectées par port : elles reçoivent aussi les messages.
+const externalPorts = new Set<chrome.runtime.Port>()
+
+const toApp = async (m: SwToApp) => {
+  for (const p of externalPorts) { try { p.postMessage(m) } catch { externalPorts.delete(p) } }
+  await chrome.runtime.sendMessage(m).catch(() => {})
+}
 
 const driverEnv: DriverEnv = {
   createTab: async url => (await chrome.tabs.create({ url, active: false })).id!,
@@ -66,20 +72,28 @@ const restored = swGet<PersistedState>('state', 'queue').then(s => { if (s) queu
 chrome.alarms.create('keepalive', { periodInMinutes: 0.5 })
 chrome.alarms.onAlarm.addListener(() => {})
 
+async function handleAppMessage(msg: AppToSw) {
+  await restored
+  switch (msg?.t) {
+    case 'enqueue': queue.enqueue(msg.task); break
+    case 'cancel': queue.cancel(msg.generationId); break
+    case 'resume': queue.resume(); break
+    case 'state?': await toApp({ t: 'state', ...queue.snapshot() }); break
+    case 'ack': await dropPending(msg.generationId); break
+    case 'claim-pending':
+      for (const p of await listPending()) await toApp({ t: 'result', generationId: p.generationId, ...p.result })
+      await toApp({ t: 'state', ...queue.snapshot() })
+      break
+  }
+}
+
 chrome.runtime.onMessage.addListener((msg: AppToSw) => {
-  void (async () => {
-    await restored
-    switch (msg?.t) {
-      case 'enqueue': queue.enqueue(msg.task); break
-      case 'cancel': queue.cancel(msg.generationId); break
-      case 'resume': queue.resume(); break
-      case 'state?': await toApp({ t: 'state', ...queue.snapshot() }); break
-      case 'ack': await dropPending(msg.generationId); break
-      case 'claim-pending':
-        for (const p of await listPending()) await toApp({ t: 'result', generationId: p.generationId, ...p.result })
-        await toApp({ t: 'state', ...queue.snapshot() })
-        break
-    }
-  })()
+  void handleAppMessage(msg)
   return false
+})
+
+chrome.runtime.onConnectExternal.addListener(port => {
+  externalPorts.add(port)
+  port.onMessage.addListener(m => void handleAppMessage(m as AppToSw))
+  port.onDisconnect.addListener(() => externalPorts.delete(port))
 })
