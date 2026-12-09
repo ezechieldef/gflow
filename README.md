@@ -16,13 +16,15 @@ npm run build
 Puis dans Chrome : `chrome://extensions` → activer le *mode développeur* → *Charger l'extension non empaquetée* → choisir le dossier `dist/`.
 Cliquer sur l'icône Atelier ouvre l'app ; au premier lancement, choisir le dossier de stockage (ex. `~/Atelier`).
 
-## Ouvrir l'app dans un onglet normal (agents IA)
+## Version web (onglet normal, agents IA)
 
-```bash
-npm run serve   # sert dist/ sur http://localhost:5174
-```
+L'app seule (sans l'extension) se compile avec `npm run build:web` (sortie `dist-web/`, chemins relatifs) et se publie sur n'importe quel hébergement statique ; `.github/workflows/pages.yml` la publie sur GitHub Pages à chaque push sur `main`.
 
-Dans la barre latérale de l'app, « Ouvrir dans un onglet » ouvre `http://localhost:5174/app.html?ext=<id>` : la page parle au service worker de l'extension par un port externe, et le lien n'apparaît que dans la page `chrome-extension://`. L'extension doit rester installée et activée. Le dossier de stockage se choisit à nouveau (une fois) dans cet onglet : les droits sur un dossier sont propres à chaque origine.
+1. Publier, puis noter l'adresse, par ex. `https://<compte>.github.io/<dépôt>/app.html`.
+2. Dans `.env` : `VITE_WEB_APP_URL=<cette adresse>`, puis `npm run build` et recharger l'extension.
+3. La barre latérale affiche alors « Ouvrir dans un onglet » (jamais dans la version web elle-même). Le lien ajoute `?ext=<id>` : la page parle au service worker par un port externe, dont le manifest autorise l'origine hébergée.
+
+Les données ne quittent pas votre machine : la page hébergée n'est que du code, et lit/écrit le dossier que vous choisissez. Le dossier se choisit une fois dans cet onglet (droits propres à chaque origine). L'extension doit rester installée et activée.
 
 ## Développement
 

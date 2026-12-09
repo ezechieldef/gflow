@@ -1,6 +1,7 @@
 import { defineManifest } from '@crxjs/vite-plugin'
 
-export default defineManifest({
+/** `webAppUrl` : adresse de l'app hébergée ; son origine est autorisée à ouvrir un port vers le service worker. */
+export default (webAppUrl?: string) => defineManifest({
   manifest_version: 3,
   name: 'Atelier',
   version: '0.1.0',
@@ -10,8 +11,8 @@ export default defineManifest({
   content_security_policy: {
     extension_pages: "script-src 'self' 'wasm-unsafe-eval'; object-src 'self'",
   },
-  // Test de bout en bout : une page http://localhost peut ouvrir un port vers le service worker.
-  externally_connectable: { matches: ['http://localhost/*'] },
+  // Une page http://localhost (tests) ou l'app hébergée peut ouvrir un port vers le service worker.
+  externally_connectable: { matches: ['http://localhost/*', ...(webAppUrl ? [`${new URL(webAppUrl).origin}/*`] : [])] },
   host_permissions: [
     'https://gemini.google.com/*',
     // Hôtes des médias générés (relevé) : lus par le service worker.
