@@ -6,6 +6,7 @@ import UiButton from '../components/ui/UiButton.vue'
 import UiDialog from '../components/ui/UiDialog.vue'
 import UiIcon from '../components/ui/UiIcon.vue'
 import UiInput from '../components/ui/UiInput.vue'
+import UiMenu from '../components/ui/UiMenu.vue'
 import ConfirmDialog from '../components/ConfirmDialog.vue'
 
 const ws = useWorkspace()
@@ -44,12 +45,10 @@ async function confirmDelete() {
   <main class="home-page">
     <header class="home-header">
       <span class="home-brand"><UiIcon name="atelier" /> Atelier</span>
+      <UiButton data-test="new-project" variant="primary" @click="creating = true"><UiIcon name="plus" /> Nouveau projet</UiButton>
     </header>
     <div class="home-content">
-      <div class="row justify-between flex-wrap">
-        <h1>Projets</h1>
-        <UiButton data-test="new-project" variant="primary" @click="creating = true"><UiIcon name="plus" /> Nouveau projet</UiButton>
-      </div>
+      <h1 class="sr-only">Projets</h1>
       <div v-if="projects.length === 0" class="home-empty">
         <UiIcon name="folder" />
         <p class="muted">Créez votre premier projet pour commencer.</p>
@@ -62,11 +61,13 @@ async function confirmDelete() {
           </router-link>
           <div class="project-info">
             <UiInput v-if="renaming === p.id" v-model="renameValue" data-test="rename-input" aria-label="Nom du projet" autofocus @blur="commitRename" @keydown.enter="commitRename" @keydown.esc="renaming = null" />
-            <router-link v-else :to="`/p/${p.id}/all`" class="project-name"><strong>{{ p.name }}</strong><UiIcon name="arrowRight" /></router-link>
-            <div class="row flex-wrap">
-              <UiButton variant="ghost" :data-test="`rename-${p.id}`" @click="startRename(p.id, p.name)">Renommer</UiButton>
-              <UiButton variant="danger" :data-test="`delete-${p.id}`" @click="deleting = p.id">Supprimer</UiButton>
-            </div>
+            <router-link v-else :to="`/p/${p.id}/all`" class="project-name"><strong>{{ p.name }}</strong></router-link>
+          </div>
+          <div class="project-actions glass">
+            <UiMenu label="Actions du projet" icon="more">
+              <button type="button" role="menuitem" :data-test="`rename-${p.id}`" @click="startRename(p.id, p.name)">Renommer</button>
+              <button type="button" role="menuitem" class="danger" :data-test="`delete-${p.id}`" @click="deleting = p.id">Supprimer</button>
+            </UiMenu>
           </div>
         </article>
       </div>
@@ -83,20 +84,23 @@ async function confirmDelete() {
 </template>
 
 <style scoped>
-.home-header { padding: 1rem clamp(1rem, 4vw, 3rem); }
-.home-brand { display: inline-flex; align-items: center; gap: .6rem; font-size: 1rem; font-weight: 700; }
-.home-brand svg { color: #fff; }
-.home-content { max-width: 90rem; padding: clamp(1rem, 4vw, 3rem); margin-inline: auto; }
-.home-content h1 { margin: 0; }
-.home-empty { margin-top: 2rem; min-height: 15rem; display: grid; place-content: center; justify-items: center; gap: .9rem; border-radius: var(--radius-panel); text-align: center; }
-.home-empty svg { color: #fff; width: 36px; height: 36px; }
-.project-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 16rem), 1fr)); gap: 1rem; margin-top: 1.5rem; }
-.project-card { background: var(--color-surface); border-radius: var(--radius-panel); overflow: hidden; }
-.project-cover { display: grid; aspect-ratio: 16 / 9; place-items: center; overflow: hidden; background: radial-gradient(ellipse at bottom, #31274b, var(--color-raised) 72%); }
+.home-header { display: flex; align-items: center; justify-content: space-between; gap: 1rem; padding: 1rem clamp(1rem, 4vw, 3rem); }
+.home-brand { display: inline-flex; align-items: center; gap: .6rem; font-size: 1.125rem; font-weight: 500; }
+.home-content { max-width: 96rem; padding: .5rem clamp(1rem, 4vw, 3rem) 3rem; margin-inline: auto; }
+.home-empty { margin-top: 2rem; min-height: 40dvh; display: grid; place-content: center; justify-items: center; gap: .9rem; text-align: center; }
+.home-empty svg { width: 36px; height: 36px; color: var(--color-subtle); }
+.project-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 18rem), 1fr)); gap: 16px; }
+.project-card { position: relative; aspect-ratio: 16 / 10; overflow: hidden; background: var(--color-surface); border-radius: var(--radius-panel); }
+.project-cover { position: absolute; inset: 0; display: grid; place-items: center; background: var(--color-surface); color: var(--color-subtle); }
 .project-cover > svg { width: 38px; height: 38px; }
-.project-cover :deep(.media-card) { width: 100%; }
-.project-cover :deep(.media-frame) { border-radius: 0; }
-.project-info { display: grid; gap: .5rem; padding: .65rem; }
-.project-name { display: flex; align-items: center; justify-content: space-between; gap: 1rem; padding: .25rem .35rem; color: var(--color-ink); overflow-wrap: anywhere; }
-.project-name svg { flex: none; color: var(--color-subtle); }
+.project-cover :deep(.media-card) { width: 100%; height: 100%; }
+.project-cover :deep(.media-frame), .project-cover :deep(.thumb) { height: 100%; border-radius: 0; }
+.project-info { position: absolute; inset: auto 0 0; padding: 2.5rem 1rem .85rem; background: linear-gradient(transparent, #000d); pointer-events: none; }
+.project-info > * { pointer-events: auto; }
+.project-name { display: block; color: var(--color-ink); overflow-wrap: anywhere; font-size: 1rem; }
+.project-name strong { font-weight: 500; }
+.project-actions { position: absolute; top: .6rem; right: .6rem; display: flex; border-radius: 9999px; opacity: 0; transition: opacity 180ms ease; }
+.project-actions :deep(.menu-trigger) { width: 32px; min-height: 32px; }
+.project-card:hover .project-actions, .project-card:focus-within .project-actions { opacity: 1; }
+.danger { color: var(--color-critical); }
 </style>
