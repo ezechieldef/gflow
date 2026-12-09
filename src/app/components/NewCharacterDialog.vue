@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { IMAGE_RATIOS } from '../format'
-import { computed, ref } from 'vue'
+import { computed, onBeforeUnmount, ref, watch } from 'vue'
+import { imageFromClipboard } from '../clipboard'
 import type { Ratio } from '../../storage/types'
 import { createCharacterFromAsset, createCharacterFromPrompt } from '../services/characters'
 import UiBadge from './ui/UiBadge.vue'
@@ -25,6 +26,21 @@ const assetId = ref('')
 const file = ref<File | null>(null)
 const error = ref<string | null>(null)
 const busy = ref(false)
+const previewUrl = ref<string | null>(null)
+watch(file, f => {
+  if (previewUrl.value) URL.revokeObjectURL(previewUrl.value)
+  previewUrl.value = f && URL.createObjectURL ? URL.createObjectURL(f) : null
+})
+onBeforeUnmount(() => { if (previewUrl.value) URL.revokeObjectURL(previewUrl.value) })
+// Coller une image (⌘V / Ctrl+V) bascule sur « Importer » avec cette image.
+function onPaste(event: ClipboardEvent) {
+  const image = imageFromClipboard(event)
+  if (!image) return
+  event.preventDefault()
+  file.value = image
+  mode.value = 'import'
+  error.value = null
+}
 const images = computed(() => proj.assets.value.filter(a => a.type === 'image'))
 
 async function create() {
@@ -37,9 +53,10 @@ async function create() {
     } else {
       let chosen = assetId.value
       if (mode.value === 'import') {
-        const r = await proj.importFiles(file.value ? [file.value] : [])
-        if (!r.added) throw new Error('Choisissez une image à importer.')
-        chosen = ws.repos!.listAssets(props.projectId).find(a => a.origin === 'import')!.id
+        const imported = file.value ? await proj.importFileAsset(file.value) : null
+        proj.refresh()
+        if (!imported || imported.type !== 'image') throw new Error('Choisissez une image à importer.')
+        chosen = imported.id
       }
       if (!chosen) throw new Error('Choisissez une image.')
       id = createCharacterFromAsset(ws.repos!, props.projectId, name.value, chosen).id
@@ -54,7 +71,7 @@ async function create() {
 </script>
 
 <template>
-  <UiDialog title="Nouveau personnage" @close="emit('close')">
+  <UiDialog title="Nouveau personnage" @close="emit('close')" @paste="onPaste">
     <UiInput v-model="name" autofocus aria-label="Nom" data-test="char-name" placeholder="Nom" />
     <div class="row flex-wrap">
       <UiButton data-test="mode-prompt" :variant="mode === 'prompt' ? 'primary' : 'default'" :aria-pressed="mode === 'prompt'" @click="mode = 'prompt'">À partir d’un prompt</UiButton>
@@ -65,7 +82,11 @@ async function create() {
       <textarea v-model="prompt" data-test="char-prompt" aria-label="Prompt du personnage" placeholder="Décrivez le personnage (le portrait puis le corps seront générés)" />
       <select v-model="ratio" aria-label="Ratio"><option v-for="r in IMAGE_RATIOS" :key="r" :value="r">{{ r }}</option></select>
     </template>
-    <input v-else-if="mode === 'import'" type="file" aria-label="Importer une image" accept="image/*" @change="file = ($event.target as HTMLInputElement).files?.[0] ?? null" />
+    <div v-else-if="mode === 'import'" class="import-zone">
+      <img v-if="previewUrl" :src="previewUrl" class="import-preview" alt="Aperçu de l’image" data-test="import-preview" />
+      <input type="file" aria-label="Importer une image" accept="image/*" data-test="char-file" @change="file = ($event.target as HTMLInputElement).files?.[0] ?? null" />
+      <p class="muted">Ou collez une image avec ⌘V / Ctrl+V.</p>
+    </div>
     <select v-else v-model="assetId" data-test="char-asset" aria-label="Image du projet">
       <option value="">— choisir —</option>
       <option v-for="a in images" :key="a.id" :value="a.id">{{ a.path.split('/').pop() }}</option>
@@ -77,3 +98,8 @@ async function create() {
     </div>
   </UiDialog>
 </template>
+
+<style scoped>
+.import-zone { display: grid; gap: .5rem; justify-items: start; }
+.import-preview { max-width: 100%; max-height: 12rem; border-radius: var(--radius-control); object-fit: contain; background: var(--color-surface); }
+</style>

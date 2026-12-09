@@ -1,6 +1,8 @@
 <script setup lang="ts">
 import { IMAGE_RATIOS } from '../format'
-import { computed, ref, watch } from 'vue'
+import { computed, onBeforeUnmount, onMounted, ref, useTemplateRef, watch } from 'vue'
+import { imageFromClipboard } from '../clipboard'
+import { useProject } from '../stores/project'
 import { useRoute } from 'vue-router'
 import AppShell from '../components/AppShell.vue'
 import MediaCard from '../components/MediaCard.vue'
@@ -19,6 +21,7 @@ const tasks = useTasks()
 const pid = computed(() => String(route.params.pid))
 const project = computed(() => ws.repos!.getProject(pid.value))
 const cid = computed(() => String(route.params.cid))
+const proj = useProject(() => pid.value)
 const tick = ref(0)
 const bump = () => tick.value++
 watch(() => tasks.version, bump)
@@ -51,6 +54,34 @@ function save(patch: Parameters<NonNullable<typeof ws.repos>['updateCharacter']>
 function toggleFavorite() { save({ favorite: character.value?.favorite ? 0 : 1 }) }
 function revert(id: string) { ws.repos!.revertCharacterImage(cid.value, kind.value, id); bump() }
 
+// Remplacer l'image courante (portrait ou corps) : le fichier devient une nouvelle version, l'ancienne reste dans les versions.
+const replaceInput = useTemplateRef<HTMLInputElement>('replaceInput')
+const replacing = ref(false)
+async function replaceImage(file: File | null | undefined) {
+  if (!file || replacing.value) return
+  error.value = null
+  replacing.value = true
+  try {
+    if (!file.type.startsWith('image/')) throw new Error('Choisissez un fichier image.')
+    const asset = await proj.importFileAsset(file)
+    if (!asset) throw new Error('Image illisible.')
+    ws.repos!.setCharacterImage(cid.value, kind.value, asset.id)
+    proj.refresh()
+    bump()
+  } catch (e) {
+    error.value = (e as Error).message
+  } finally { replacing.value = false }
+}
+function onPaste(event: ClipboardEvent) {
+  const image = imageFromClipboard(event)
+  if (!image) return
+  event.preventDefault()
+  void replaceImage(image)
+}
+function onDrop(event: DragEvent) { void replaceImage(event.dataTransfer?.files?.[0]) }
+onMounted(() => window.addEventListener('paste', onPaste))
+onBeforeUnmount(() => window.removeEventListener('paste', onPaste))
+
 async function go() {
   error.value = null
   try {
@@ -81,12 +112,19 @@ async function rerun(id: string) {
         </UiButton>
       </UiTopBar>
       <div v-if="character" class="detail-columns">
-        <section class="character-stage" aria-label="Images du personnage">
+        <section class="character-stage" aria-label="Images du personnage" @dragover.prevent @drop.prevent="onDrop">
           <div class="kind-switch" role="group" aria-label="Image du personnage">
             <button type="button" data-test="kind-portrait" :aria-pressed="kind === 'portrait'" @click="kind = 'portrait'">Portrait</button>
             <button type="button" data-test="kind-body" :aria-pressed="kind === 'body'" @click="kind = 'body'">Corps</button>
           </div>
           <MediaCard :asset-id="currentAssetId" :label="character.name" placeholder="person" mode="viewer" />
+          <div class="replace">
+            <UiButton data-test="replace" variant="glass" :disabled="replacing" @click="replaceInput?.click()">
+              <UiIcon name="upload" /> {{ currentAssetId ? 'Remplacer' : 'Ajouter' }} {{ kind === 'portrait' ? 'le portrait' : 'le corps' }}
+            </UiButton>
+            <span class="muted">ou collez / déposez une image</span>
+            <input ref="replaceInput" class="sr-only" type="file" accept="image/*" tabindex="-1" data-test="replace-input" :aria-label="kind === 'portrait' ? 'Choisir un nouveau portrait' : 'Choisir un nouveau corps'" @change="replaceImage(($event.target as HTMLInputElement).files?.[0]); ($event.target as HTMLInputElement).value = ''" />
+          </div>
           <div v-if="versions.length" class="versions">
             <button v-for="(v, index) in versions" :key="v.id" type="button" data-test="version" class="version" :aria-pressed="v.assetId === currentAssetId" :aria-label="`Version ${index + 1}`" @click="revert(v.id)">
               <MediaCard :asset-id="v.assetId" mode="chip" />
@@ -131,6 +169,7 @@ async function rerun(id: string) {
 .kind-switch { display: inline-flex; gap: 2px; padding: 3px; border-radius: 9999px; background: var(--color-surface); }
 .kind-switch button { min-height: 32px; padding: .2rem .9rem; border-radius: 9999px; background: transparent; color: var(--color-subtle); }
 .kind-switch button[aria-pressed="true"] { background: var(--color-overlay); color: #fff; }
+.replace { display: flex; align-items: center; flex-wrap: wrap; justify-content: center; gap: .6rem; font-size: .8125rem; }
 .versions { display: flex; flex-wrap: wrap; justify-content: center; gap: .5rem; }
 .version { width: 56px; padding: 0; background: transparent; border-radius: 12px; overflow: hidden; }
 .version[aria-pressed="true"] { outline: 2px solid #fff; }
