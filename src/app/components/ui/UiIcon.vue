@@ -1,0 +1,30 @@
+<script setup lang="ts">
+const paths = {
+  atelier: 'M4 6h16v12H4z M8 6v12 M16 6v12 M4 10h4m-4 4h4m8-4h4m-4 4h4',
+  home: 'M3 11l9-8 9 8 M5 10v10h14V10 M10 20v-6h4v6',
+  gallery: 'M3 3h7v7H3z M14 3h7v7h-7z M3 14h7v7H3z M14 14h7v7h-7z',
+  person: 'M16 7a4 4 0 1 1-8 0 4 4 0 0 1 8 0z M4 21v-2a5 5 0 0 1 5-5h6a5 5 0 0 1 5 5v2',
+  scene: 'M3 5h18v14H3z M3 16l5-5 4 4 3-3 6 6 M16 8h.01',
+  spark: 'M12 2l2.5 7.5L22 12l-7.5 2.5L12 22l-2.5-7.5L2 12l7.5-2.5L12 2z',
+  upload: 'M12 16V3 M7 8l5-5 5 5 M4 15v5h16v-5',
+  trash: 'M3 6h18 M9 6V3h6v3 M6 6l1 15h10l1-15 M10 10v7m4-7v7',
+  panel: 'M3 5h18v14H3z M9 5v14 M16 10l-2 2 2 2',
+  folder: 'M3 6h7l2 3h9v11H3z',
+  image: 'M3 4h18v16H3z M3 17l6-6 4 4 3-3 5 5 M16 8h.01',
+  video: 'M3 6h12v12H3z M15 10l6-4v12l-6-4',
+  play: 'M9 5l11 7-11 7z',
+  plus: 'M12 5v14 M5 12h14',
+  close: 'M6 6l12 12 M18 6L6 18',
+  arrowUp: 'M12 20V4 M5 11l7-7 7 7',
+  arrowRight: 'M4 12h16 M13 5l7 7-7 7',
+  clock: 'M22 12a10 10 0 1 1-20 0 10 10 0 0 1 20 0z M12 6v6l4 2',
+} as const
+
+defineProps<{ name: keyof typeof paths }>()
+</script>
+
+<template>
+  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+    <path :d="paths[name]" />
+  </svg>
+</template>

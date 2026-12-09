@@ -1,21 +1,17 @@
 <script setup lang="ts">
+import UiButton from './ui/UiButton.vue'
+import UiDialog from './ui/UiDialog.vue'
+
 defineProps<{ message: string; confirmLabel?: string }>()
 defineEmits<{ confirm: []; cancel: [] }>()
 </script>
 
 <template>
-  <div class="overlay" role="dialog" aria-modal="true">
-    <div class="card box">
-      <p style="white-space: pre-line">{{ message }}</p>
-      <div class="row" style="justify-content: flex-end">
-        <button data-test="confirm-cancel" @click="$emit('cancel')">Annuler</button>
-        <button data-test="confirm-ok" class="danger" @click="$emit('confirm')">{{ confirmLabel ?? 'Confirmer' }}</button>
-      </div>
+  <UiDialog :title="confirmLabel ?? 'Confirmer'" @close="$emit('cancel')">
+    <p class="whitespace-pre-line">{{ message }}</p>
+    <div class="row justify-end">
+      <UiButton data-test="confirm-cancel" autofocus @click="$emit('cancel')">Annuler</UiButton>
+      <UiButton data-test="confirm-ok" variant="danger" @click="$emit('confirm')">{{ confirmLabel ?? 'Confirmer' }}</UiButton>
     </div>
-  </div>
+  </UiDialog>
 </template>
-
-<style scoped>
-.overlay { position: fixed; inset: 0; background: #000a; display: grid; place-items: center; z-index: 50; }
-.box { max-width: 420px; }
-</style>
