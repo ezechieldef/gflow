@@ -102,7 +102,8 @@ Atelier fonctionne, mais il ne fait pas « app moderne ». La référence est **
 
 ### 5.4 Galerie (`ProjectView`, `MediaCard`)
 
-- Plus de titre « Galerie », plus de compteur, plus de titres « Générations » / « Importations » dans `all`. Les médias forment **une seule grille** triée par date ; l'origine (génération ou import) n'est plus séparée visuellement.
+- Plus de titre « Galerie », plus de compteur, plus de titres « Générations » / « Importations » dans `all`. Les médias forment **une seule grille** triée par date ; l'origine (génération ou import) n'est plus séparée visuellement. *(Choix de conception, d'après la capture Flow où les personnages sont mêlés aux médias.)* Dans `all`, les **personnages** entrent dans cette grille (triés par `createdAt`, vignette en portrait 3:4, pastille 🧍 en haut à gauche). Le filtre Images/Vidéos les masque, car ce sont des fiches et non des médias. « + Nouveau personnage » reste dans la section Personnages. Le test du compteur « 2 images · 2 vidéos » est remplacé par un test du filtre.
+- **`MediaCard` en mode galerie** *(choix de conception)* : les badges permanents `media-type` (image), `media-ratio` et la légende disparaissent. `media-type` reste uniquement pour le ▶ des vidéos, et `media-duration` reste présent dans le DOM mais visible seulement au survol ou au focus. En modes `viewer` (pages de détail) et `compact` (sélecteur d'ingrédients), les marqueurs actuels sont conservés. Le ratio se lit dans les métadonnées de la page de détail. Les tests sont mis à jour en conséquence.
 - **Grille** : lignes de hauteur égale, chaque vignette respectant son vrai ratio, avec 16 px d'écart et des coins de 16 px. Aucune légende.
 - **Repos** : petit ▶ rond en verre en haut à gauche sur les vidéos. Durée affichée au survol seulement.
 - **Survol et `:focus-within`** : en haut à droite, une barre en verre ⋯ avec les actions existantes : Relancer (génération en échec), Supprimer (import), Télécharger. Libellé du prompt en bas, sur un dégradé, au survol uniquement.
@@ -133,7 +134,8 @@ Focus ou texte saisi :
 - **Le textarea n'a ni bordure ni fond.** Il grandit avec le contenu jusqu'à environ 40 % de la hauteur de l'écran, puis défile.
 - Repli à une ligne quand le champ est vide et ne garde pas le focus ; le ✕ vide et replie.
 - **Ingrédients** : miniatures carrées de 64 px et 12 px de rayon, au-dessus du texte, avec une pastille de type en bas à droite (🧍 personnage, ▶ vidéo, ▦ étape). ✕ au survol ou au focus. Le nom est dans `title` et `aria-label`, pas affiché.
-- **⊕** ouvre le sélecteur d'ingrédients existant, restylé : popover en verre, recherche en capsule, onglets en `UiSegmented`, grille de vignettes avec contour blanc pour la sélection.
+- **⊕** ouvre le sélecteur d'ingrédients existant, restylé : popover en verre, recherche en capsule, onglets en `UiSegmented`, grille de vignettes avec contour blanc pour la sélection. *(Choix de conception)* Le sélecteur gagne un bouton « Importer des fichiers » en tête de grille. `PromptBar` émet un événement `import(files)` que `ProjectView` traite avec `importFiles`, puis il ajoute les médias importés comme ingrédients du prompt en cours, comme dans Flow. Un seul ⊕, pas de menu intermédiaire.
+- **Sections où le composer apparaît** *(choix de conception)* : Tout, Vidéos, Générations, Importations, Personnages. Il est absent sur Storyboards, Montages et Corbeille. Les **toasts de file** (`TaskPanel`) et les erreurs restent visibles dans toutes les sections du projet. Sans composer, ils s'ancrent en bas au centre.
 - **Pastille de réglages** (`Vidéo · 9:16 · 8 s`) : ouvre un popover en verre avec Type (`data-test="kind"`), Ratio (`ratio`), Durée (`duration`) et, en bas, une section repliable **« Prompt final envoyé à Gemini »** (`final-prompt`).
 - **Envoi** : bouton rond blanc avec flèche → (`data-test="generate"`), grisé s'il est désactivé.
 - **File de génération** (`TaskPanel`) : petits toasts en verre empilés juste au-dessus du composer. Icône, prompt tronqué, statut et « Annuler » au survol. Le toast « quota » reste visible avec « Reprendre ».
@@ -169,5 +171,5 @@ Gabarit commun `UiTopBar` : `←` + titre à gauche, actions en icônes à droit
 ## 7. Vérification
 
 - `npm test` et `npm run build` verts.
-- Passage manuel dans Chrome (extension rechargée) sur chaque écran : accueil, galerie (avec médias, vide, échec, en cours), composer (repos, ouvert, ingrédients, réglages), personnage, génération, storyboard, montage, corbeille, dialogues. Mêmes captures que les références Flow, à comparer côte à côte.
+- Passage manuel dans Chrome (extension rechargée) sur chaque écran : accueil, galerie (avec médias, vide, échec, en cours), composer (repos, ouvert, ingrédients, réglages), personnage, génération, storyboard, montage, corbeille, dialogues. Mêmes captures que les références Flow, à comparer côte à côte. Ces références sont dans `docs/superpowers/specs/flow-refs/` : `galerie.webp`, `composer-ouvert.webp`, `editeur-scene.webp`.
 - Navigation complète au clavier : les actions au survol sont accessibles au focus, les menus s'ouvrent et se ferment au clavier.
