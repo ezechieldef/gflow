@@ -19,4 +19,6 @@ Automatisé : `npm test` (131 tests), `npm run build`. Ce qui suit ne peut se v�
 Page de test : `cd dist && python3 -m http.server 5173`, puis `http://localhost:5173/app.html?ext=<id>` (pont par port, `externally_connectable` localhost).
 - Génération d'image « Une pomme rouge sur fond blanc » : app → service worker → onglet Gemini → image enregistrée dans le dossier et affichée dans la galerie. **OK**.
 - Constaté : une génération créée alors que le service worker ne la connaissait pas (ancienne version de l'extension) reste « en_attente » indéfiniment dans la base. À traiter : réconcilier au démarrage les générations en_attente/en_cours absentes de la file.
-- Non testé : vidéo, refus, quota, redémarrage du service worker en cours de tâche.
+- Réconciliation : la génération orpheline est passée en « échec » (« Génération interrompue… ») au rechargement de l'app. **OK**.
+- Vidéo « Une pomme rouge qui tourne lentement sur fond blanc » (16:9) : terminée en ~70 s, fichier 1280×720, 10 s, relu depuis le dossier. **OK**.
+- Non testé : refus, quota, redémarrage du service worker en cours de tâche.
