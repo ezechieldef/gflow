@@ -113,3 +113,32 @@ describe('prises et dépendances', () => {
     expect(repos.getGeneration(take.id)?.storyboardStepId).toBeNull()
   })
 })
+
+describe('documentation du JSON de storyboard', () => {
+  it('l’exemple de la documentation est valide, et la doc liste les personnages du projet', async () => {
+    const { storyboardDoc, STORYBOARD_EXAMPLE } = await import('../src/app/storyboard-doc')
+    const app = await setupApp()
+    const p = app.repos.createProject('P')
+    app.repos.createCharacter(p.id, 'Sandrine')
+    const report = validateStoryboardJson(STORYBOARD_EXAMPLE, app.repos, p.id)
+    expect(report.errors).toEqual([])
+    expect(report.missing).toEqual([])
+    expect(report.steps).toHaveLength(2)
+    expect(storyboardDoc(['Sandrine'])).toContain('« Sandrine »')
+    expect(storyboardDoc()).toContain('pas encore de personnage')
+    expect(storyboardDoc()).toContain(STORYBOARD_EXAMPLE)
+  })
+})
+
+describe('dialogue Importer JSON', () => {
+  it('affiche la documentation copiable avec les personnages du projet', async () => {
+    const { mount } = await import('@vue/test-utils')
+    const { default: Dialog } = await import('../src/app/components/StoryboardImportDialog.vue')
+    const app = await setupApp()
+    const p = app.repos.createProject('P')
+    app.repos.createCharacter(p.id, 'Sandrine')
+    const w = mount(Dialog, { props: { projectId: p.id }, global: { plugins: [...app.plugins] } })
+    expect(w.get('[data-test=doc-text]').text()).toContain('« Sandrine »')
+    expect(w.find('[data-test=copy-doc]').exists()).toBe(true)
+  })
+})
