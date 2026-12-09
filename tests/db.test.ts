@@ -57,3 +57,19 @@ describe('AtelierDb', () => {
     expect(s.atomicWrites).toBe(writes)
   })
 })
+
+describe('AtelierDb — erreurs d’écriture différées', () => {
+  it('signale via onError un échec survenu pendant l’écriture débouncée', async () => {
+    const s = new MemoryFileStore()
+    const errors: Error[] = []
+    const db = await AtelierDb.open(s, { wasmBinary: wasmBinary.buffer.slice(wasmBinary.byteOffset, wasmBinary.byteOffset + wasmBinary.byteLength) as ArrayBuffer, onError: e => errors.push(e) })
+    s.failAtomic = new Error('permission révoquée')
+    db.run("insert into project(id,name,created_at,updated_at) values('p','x',1,1)")
+    await new Promise(r => setTimeout(r, 450))
+    expect(errors.map(e => e.message)).toEqual(['permission révoquée'])
+    // les données restent en mémoire : une écriture ultérieure réussie les persiste
+    s.failAtomic = null
+    await db.flush()
+    expect((await open(s)).all('select id from project')).toEqual([{ id: 'p' }])
+  })
+})

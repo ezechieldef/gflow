@@ -12,6 +12,7 @@ export const useWorkspace = defineStore('workspace', () => {
   const status = shallowRef<WorkspaceStatus>('loading')
   const error = shallowRef<string | null>(null)
   const folderName = shallowRef('')
+  const writeError = shallowRef<string | null>(null)
   const repos = shallowRef<Repos | null>(null)
   const files = shallowRef<FileStore | null>(null)
   let handle: FileSystemDirectoryHandle | null = null
@@ -21,11 +22,15 @@ export const useWorkspace = defineStore('workspace', () => {
       handle = h
       folderName.value = h.name
       const store = new FsaFileStore(h)
-      const db = await AtelierDb.open(store, { locateFile: () => wasmUrl })
+      const db = await AtelierDb.open(store, {
+        locateFile: () => wasmUrl,
+        onError: e => { writeError.value = e.message },
+      })
       files.value = markRaw(store)
       repos.value = markRaw(new Repos(db, store))
       status.value = 'ready'
       error.value = null
+      writeError.value = null
     } catch (e) {
       error.value = (e as Error).message
       status.value = 'error'
@@ -62,5 +67,10 @@ export const useWorkspace = defineStore('workspace', () => {
     else status.value = 'need-permission'
   }
 
-  return { status, error, folderName, repos, files, init, chooseFolder, reauthorize }
+  async function retryWrite() {
+    if (handle && (await ensurePermission(handle, true)) !== 'granted') return
+    try { await repos.value!.db.flush(); writeError.value = null } catch (e) { writeError.value = (e as Error).message }
+  }
+
+  return { status, error, writeError, retryWrite, folderName, repos, files, init, chooseFolder, reauthorize }
 })

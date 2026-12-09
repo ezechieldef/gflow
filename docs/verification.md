@@ -1,0 +1,15 @@
+# Vérification manuelle (Chrome)
+
+Automatisé : `npm test` (131 tests), `npm run build`. Ce qui suit ne peut se vérifier que dans Chrome connecté à Gemini.
+
+- [ ] Charger `dist/` ; l'icône ouvre l'app (un seul onglet, réutilisé).
+- [ ] Choisir un dossier ; `atelier.sqlite` apparaît dans le Finder.
+- [ ] Créer un projet, recharger l'app : le projet est toujours là.
+- [ ] Relever les sélecteurs Gemini (voir `docs/gemini-selectors.md`) puis :
+  - [ ] Personnage depuis un prompt : portrait puis corps arrivent dans `projects/<id>/characters/<id>/`.
+  - [ ] Scène → vidéo avec personnage + scène en ingrédients ; résultat dans la galerie.
+  - [ ] Promotion d'une génération en scène.
+  - [ ] Fermer l'app pendant une génération, la rouvrir : le média est récupéré.
+  - [ ] Révoquer la permission du dossier : la bannière d'erreur apparaît, « Réautoriser » rétablit l'écriture.
+  - [ ] Vider le cache de Chrome : le dossier est intact.
+- [ ] Vidéo en pièce jointe acceptée par Gemini ? Sinon câbler `extractFrame` (src/media/probe.ts).

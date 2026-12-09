@@ -21,7 +21,7 @@ const TABLE: Record<TrashKind, string> = {
 const CORBEILLE = '.corbeille/'
 
 export class Repos {
-  constructor(private db: AtelierDb, private files: FileStore) {}
+  constructor(readonly db: AtelierDb, private files: FileStore) {}
   private now = () => Date.now()
   private id = () => crypto.randomUUID()
 

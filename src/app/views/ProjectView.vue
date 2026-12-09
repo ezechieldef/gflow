@@ -7,6 +7,7 @@ import Sidebar from '../components/Sidebar.vue'
 import TaskPanel from '../components/TaskPanel.vue'
 import NewCharacterDialog from '../components/NewCharacterDialog.vue'
 import NewSceneDialog from '../components/NewSceneDialog.vue'
+import TrashView from '../components/TrashView.vue'
 import { useProject } from '../stores/project'
 import { useTasks } from '../stores/tasks'
 import type { SubmitInput } from '../services/generation-service'
@@ -82,6 +83,8 @@ const show = (s: string) => section.value === 'all' || section.value === s
             </router-link>
           </div>
         </section>
+
+        <TrashView v-if="section === 'trash'" :project-id="pid" @changed="proj.refresh()" />
 
         <section v-if="show('imports')">
           <h2>Importations</h2>

@@ -37,6 +37,8 @@ const MIGRATIONS: string[] = [
 export interface OpenOptions {
   wasmBinary?: ArrayBuffer
   locateFile?: (file: string) => string
+  /** Appelée quand une écriture différée (debounce) échoue : les données restent en mémoire et seront réessayées. */
+  onError?: (e: Error) => void
 }
 
 let sqlPromise: Promise<SqlJsStatic> | null = null
@@ -50,12 +52,12 @@ export class AtelierDb {
   private dirty = false
   private chain: Promise<void> = Promise.resolve()
 
-  private constructor(private db: Database, private store: FileStore) {}
+  private constructor(private db: Database, private store: FileStore, private onError?: (e: Error) => void) {}
 
   static async open(store: FileStore, opts: OpenOptions = {}): Promise<AtelierDb> {
     const SQL = await loadSql(opts)
     const bytes = await store.read(DB_FILE)
-    const inst = new AtelierDb(bytes ? new SQL.Database(bytes) : new SQL.Database(), store)
+    const inst = new AtelierDb(bytes ? new SQL.Database(bytes) : new SQL.Database(), store, opts.onError)
     const migrated = inst.migrate()
     if (!bytes || migrated) await inst.flush(true)
     return inst
@@ -73,7 +75,7 @@ export class AtelierDb {
     this.db.run(sql, params as any)
     this.dirty = true
     if (this.timer) clearTimeout(this.timer)
-    this.timer = setTimeout(() => void this.flush().catch(e => console.error('Écriture atelier.sqlite échouée', e)), DEBOUNCE_MS)
+    this.timer = setTimeout(() => void this.flush().catch(e => (this.onError ?? console.error)(e as Error)), DEBOUNCE_MS)
   }
 
   all<T = Record<string, unknown>>(sql: string, params: unknown[] = []): T[] {
