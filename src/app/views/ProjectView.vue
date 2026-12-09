@@ -3,7 +3,7 @@ import { computed, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import AssetThumb from '../components/AssetThumb.vue'
 import PromptBar from '../components/PromptBar.vue'
-import Sidebar from '../components/Sidebar.vue'
+import AppShell from '../components/AppShell.vue'
 import TaskPanel from '../components/TaskPanel.vue'
 import NewCharacterDialog from '../components/NewCharacterDialog.vue'
 import NewSceneDialog from '../components/NewSceneDialog.vue'
@@ -46,8 +46,7 @@ const show = (s: string) => section.value === 'all' || section.value === s
 </script>
 
 <template>
-  <div class="layout">
-    <Sidebar :project-id="pid" :name="proj.project.value?.name ?? ''" :section="section" />
+  <AppShell :project-id="pid" :name="proj.project.value?.name ?? ''" :section="section">
     <main class="main">
       <div class="content">
         <p v-if="!proj.project.value" class="muted">Projet introuvable.</p>
@@ -110,11 +109,10 @@ const show = (s: string) => section.value === 'all' || section.value === s
         <PromptBar :project-id="pid" @submit="onSubmit" />
       </footer>
     </main>
-  </div>
+  </AppShell>
 </template>
 
 <style scoped>
-.layout { display: flex; min-height: 100vh; }
 .main { flex: 1; display: flex; flex-direction: column; min-width: 0; }
 .content { flex: 1; padding: 1.2rem; overflow: auto; display: grid; gap: 1.5rem; align-content: start; }
 .tile { display: grid; gap: .4rem; color: var(--text); }

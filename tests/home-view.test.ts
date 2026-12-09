@@ -31,6 +31,7 @@ describe('HomeView', () => {
   it('crée un projet', async () => {
     const { plugins, repos } = await setupApp()
     const w = mount(HomeView, { global: { plugins: [...plugins] } })
+    await w.get("[data-test=new-project]").trigger("click")
     await w.get('[data-test=new-name]').setValue('BAYLO')
     await w.get('[data-test=create]').trigger('click')
     expect(repos.listProjects().map(p => p.name)).toEqual(['BAYLO'])
@@ -39,6 +40,7 @@ describe('HomeView', () => {
   it('nom vide → pas de création', async () => {
     const { plugins, repos } = await setupApp()
     const w = mount(HomeView, { global: { plugins: [...plugins] } })
+    await w.get("[data-test=new-project]").trigger("click")
     await w.get('[data-test=new-name]').setValue('   ')
     await w.get('[data-test=create]').trigger('click')
     expect(repos.listProjects()).toHaveLength(0)
