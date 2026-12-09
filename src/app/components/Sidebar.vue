@@ -1,38 +1,54 @@
 <script setup lang="ts">
 import UiIcon from './ui/UiIcon.vue'
-defineProps<{ projectId: string; section: string; collapsed: boolean }>()
+import UiMenu from './ui/UiMenu.vue'
+
+defineProps<{ projectId: string; name: string; section: string; collapsed: boolean }>()
+const emit = defineEmits<{ toggle: []; rename: [] }>()
 
 const items = [
-  ['all', 'Tout', 'gallery'], ['characters', 'Personnages', 'person'], ['storyboards', 'Storyboards', 'storyboard'], ['montages', 'Montages', 'montage'],
-  ['generations', 'Générations', 'spark'], ['imports', 'Importations', 'upload'], ['trash', 'Corbeille', 'trash'],
+  ['all', 'Tout', 'gallery'], ['videos', 'Vidéos', 'video'], ['characters', 'Personnages', 'person'], ['storyboards', 'Storyboards', 'storyboard'],
+  ['montages', 'Montages', 'montage'], ['generations', 'Générations', 'spark'], ['imports', 'Importations', 'upload'],
 ] as const
 </script>
 
 <template>
   <nav class="side" :class="{ collapsed }" aria-label="Navigation du projet">
-    <router-link to="/" class="brand" aria-label="Atelier — Projets" title="Projets">
-      <span class="brand-icon"><UiIcon name="atelier" /></span><span class="nav-label">Atelier</span>
-    </router-link>
-    <router-link to="/" class="nav-item home" title="Projets">
-      <UiIcon name="home" /><span class="nav-label">Projets</span>
-    </router-link>
+    <div class="side-head">
+      <router-link to="/" class="home-link" aria-label="Projets" title="Projets"><UiIcon name="home" /></router-link>
+      <span class="project-name" :title="name">{{ name }}</span>
+      <UiMenu v-if="!collapsed" label="Actions du projet" icon="moreVertical">
+        <button type="button" role="menuitem" data-test="rename-project" @click="emit('rename')">Renommer</button>
+      </UiMenu>
+    </div>
     <router-link v-for="[id, label, icon] in items" :key="id" :to="`/p/${projectId}/${id}`" class="nav-item" :class="{ active: section === id }" :aria-current="section === id ? 'page' : undefined" :title="label">
       <UiIcon :name="icon" /><span class="nav-label">{{ label }}</span>
     </router-link>
+    <div class="side-foot">
+      <router-link :to="`/p/${projectId}/trash`" class="nav-item" :class="{ active: section === 'trash' }" :aria-current="section === 'trash' ? 'page' : undefined" title="Corbeille">
+        <UiIcon name="trash" /><span class="nav-label">Corbeille</span>
+      </router-link>
+      <button type="button" class="nav-item collapse" :aria-label="collapsed ? 'Déployer la navigation' : 'Réduire la navigation'" :aria-expanded="!collapsed" @click="emit('toggle')">
+        <UiIcon name="panel" /><span class="nav-label">Réduire</span>
+      </button>
+    </div>
   </nav>
 </template>
 
 <style scoped>
-.side { position: sticky; top: 0; height: 100dvh; display: flex; flex-direction: column; gap: .3rem; padding: 0 .625rem .625rem; overflow: auto; background: var(--color-surface); }
-.brand, .nav-item { display: flex; align-items: center; gap: .7rem; white-space: nowrap; }
-.brand { flex: none; min-height: 65px; padding-inline: .45rem; color: var(--color-ink); font-weight: 700; font-size: 1rem; }
-.brand-icon { display: grid; place-items: center; width: 32px; height: 32px; border-radius: 10px; background: #fff; color: #000; }
-.nav-item { min-height: 40px; padding-inline: .65rem; color: var(--color-subtle); border-radius: var(--radius-control); font-size: .8125rem; }
-.home { margin-bottom: .65rem; }
-.nav-item svg { flex: none; width: 18px; height: 18px; }
-.nav-item:hover, .nav-item.active { background: var(--color-raised); color: var(--color-ink); }
+.side { position: sticky; top: 0; height: 100dvh; display: flex; flex-direction: column; gap: .2rem; padding: .5rem .625rem; overflow: auto; background: var(--color-canvas); }
+.side-head { display: flex; align-items: center; gap: .3rem; min-height: 48px; margin-bottom: .6rem; }
+.home-link { display: grid; place-items: center; flex: none; width: 40px; height: 40px; border-radius: 50%; color: var(--color-ink); }
+.home-link:hover { background: var(--color-raised); }
+.project-name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 1rem; font-weight: 500; }
+.nav-item { display: flex; align-items: center; gap: .8rem; width: 100%; min-height: 44px; padding: 0 .85rem; white-space: nowrap; color: var(--color-subtle); background: transparent; border-radius: 9999px; font-size: .9375rem; text-align: start; }
+.nav-item svg { flex: none; width: 20px; height: 20px; }
+.nav-item:hover:not(:disabled) { background: var(--color-surface); color: var(--color-ink); }
+.nav-item.active { background: var(--color-surface); color: var(--color-ink); }
 .nav-item.active svg { color: #fff; }
-.collapsed .nav-item, .collapsed .brand { justify-content: center; padding-inline: 0; }
+.side-foot { margin-top: auto; display: grid; gap: .2rem; }
+.collapsed .side-head { flex-direction: column; margin-bottom: .3rem; }
+.collapsed .project-name { display: none; }
+.collapsed .nav-item { justify-content: center; padding-inline: 0; }
 .collapsed .nav-label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 @media (max-width: 480px) { .side { padding-inline: .25rem; } }
 </style>

@@ -8,7 +8,7 @@ import GenerationView from './views/GenerationView.vue'
 
 export const routes: RouteRecordRaw[] = [
   { path: '/', component: HomeView },
-  { path: '/p/:pid/:section(all|characters|storyboards|montages|generations|imports|trash)?', component: ProjectView },
+  { path: '/p/:pid/:section(all|videos|characters|storyboards|montages|generations|imports|trash)?', component: ProjectView },
   { path: '/p/:pid/character/:cid', component: CharacterView },
   { path: '/p/:pid/storyboard/:sbid', component: StoryboardView },
   { path: '/p/:pid/montage/:mid', component: MontageView },
