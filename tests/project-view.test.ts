@@ -71,3 +71,26 @@ describe('importFiles', () => {
     expect(repos.listAssets(p.id)).toHaveLength(1)
   })
 })
+
+describe('galerie du projet', () => {
+  it('filtre les générations et importations par type et inverse l’ordre chronologique', async () => {
+    const { w, repos, p, receive } = await mk()
+    repos.createGeneration({ projectId: p.id, type: 'video', prompt: 'Ancien clip', finalPrompt: '', settings: { ratio: '9:16' } }, [])
+    repos.createGeneration({ projectId: p.id, type: 'image', prompt: 'Une image', finalPrompt: '', settings: { ratio: '16:9' } }, [])
+    repos.createGeneration({ projectId: p.id, type: 'video', prompt: 'Nouveau clip', finalPrompt: '', settings: { ratio: '16:9' } }, [])
+    await repos.addAsset({ projectId: p.id, type: 'image', mime: 'image/png', origin: 'import', ext: 'png' }, PNG)
+    await receive({ t: 'state', current: null, queued: [], paused: false })
+    await flushPromises()
+
+    expect(w.text()).toContain('2 images · 2 vidéos')
+    await w.get('[data-test=media-filter] button:last-child').trigger('click')
+    const cards = () => w.findAll('[data-test=generation-card]').map(card => card.get('a').attributes('aria-label'))
+    expect(cards()).toEqual(['Nouveau clip', 'Ancien clip'])
+    expect(w.findAll('[data-test=import-card]')).toHaveLength(0)
+    await w.get('[data-test=media-sort]').setValue('oldest')
+    expect(cards()).toEqual(['Ancien clip', 'Nouveau clip'])
+    await w.get('[data-test=media-filter] button:nth-child(2)').trigger('click')
+    expect(cards()).toEqual(['Une image'])
+    expect(w.findAll('[data-test=import-card]')).toHaveLength(1)
+  })
+})

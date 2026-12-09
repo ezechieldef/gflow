@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
 import { useWorkspace } from '../stores/workspace'
-import AssetThumb from '../components/AssetThumb.vue'
+import MediaCard from '../components/MediaCard.vue'
 import UiButton from '../components/ui/UiButton.vue'
 import UiDialog from '../components/ui/UiDialog.vue'
 import UiIcon from '../components/ui/UiIcon.vue'
@@ -13,7 +13,7 @@ const tick = ref(0)
 const projects = computed(() => (tick.value, ws.repos!.listProjects()))
 const newName = ref('')
 const creating = ref(false)
-const previews = computed(() => new Map(projects.value.map(p => [p.id, ws.repos!.listAssets(p.id).find(asset => asset.type === 'image')])))
+const previews = computed(() => new Map(projects.value.map(p => [p.id, ws.repos!.listAssets(p.id)[0]])))
 const renaming = ref<string | null>(null)
 const renameValue = ref('')
 const deleting = ref<string | null>(null)
@@ -57,7 +57,7 @@ async function confirmDelete() {
       <div v-else class="project-cards">
         <article v-for="p in projects" :key="p.id" class="project-card">
           <router-link :to="`/p/${p.id}/all`" :aria-label="p.name" class="project-cover">
-            <AssetThumb v-if="previews.get(p.id)" :asset-id="previews.get(p.id)?.id" />
+            <MediaCard v-if="previews.get(p.id)" :asset="previews.get(p.id)" mode="cover" />
             <UiIcon v-else name="folder" />
           </router-link>
           <div class="project-info">
@@ -94,7 +94,8 @@ async function confirmDelete() {
 .project-card { background: var(--color-surface); border: 1px solid var(--color-outline); border-radius: var(--radius-panel); overflow: hidden; }
 .project-cover { display: grid; aspect-ratio: 16 / 9; place-items: center; overflow: hidden; background: radial-gradient(ellipse at bottom, #31274b, var(--color-raised) 72%); }
 .project-cover > svg { width: 38px; height: 38px; }
-.project-cover :deep(.thumb) { width: 100%; height: 100%; border-radius: 0; }
+.project-cover :deep(.media-card) { width: 100%; }
+.project-cover :deep(.media-frame) { border-radius: 0; }
 .project-info { display: grid; gap: .5rem; padding: .65rem; }
 .project-name { display: flex; align-items: center; justify-content: space-between; gap: 1rem; padding: .25rem .35rem; color: var(--color-ink); overflow-wrap: anywhere; }
 .project-name svg { flex: none; color: var(--color-subtle); }
