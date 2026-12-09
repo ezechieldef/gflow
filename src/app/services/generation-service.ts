@@ -1,7 +1,8 @@
 import { toB64, fromB64 } from '../../messaging/bytes'
 import type { AppToSw, GenTask, SwToApp, TaskFile } from '../../messaging/protocol'
 import { probeMedia, type MediaInfo } from '../../media/probe'
-import { buildPrompt, type PromptInput } from '../../prompt/build-prompt'
+import { buildPrompt } from '../../prompt/build-prompt'
+import { resolveIngredients } from './ingredients'
 import type { Repos } from '../../storage/repos'
 import type { Generation, ImageKind, Ingredient, MediaKind, Ratio } from '../../storage/types'
 
@@ -56,22 +57,7 @@ export class GenerationService {
 
   /** Compose le prompt et charge les pièces jointes ; échoue avant toute écriture si un fichier manque. */
   private async compose(projectId: string, text: string, kind: MediaKind, ratio: Ratio, ings: Ingredient[]) {
-    const items: PromptInput['ingredients'] = []
-    for (const ing of ings) {
-      if (ing.type === 'character') {
-        const c = this.repos.getCharacter(ing.refId)
-        if (!c) throw new Error('Personnage introuvable.')
-        items.push({ type: 'character', character: c, hasPortrait: !!c.portraitAssetId, hasBody: !!c.bodyAssetId })
-      } else if (ing.type === 'scene') {
-        const s = this.repos.getScene(ing.refId)
-        if (!s) throw new Error('Scène introuvable.')
-        items.push({ type: 'scene', scene: s })
-      } else {
-        const a = this.repos.getAsset(ing.refId)
-        if (!a) throw new Error('Fichier importé introuvable.')
-        items.push({ type: 'asset', asset: a, label: a.path.split('/').pop()! })
-      }
-    }
+    const items = resolveIngredients(this.repos, ings)
     const built = buildPrompt({ text, kind, ratio, ingredients: items })
     const taskFiles: TaskFile[] = []
     for (const att of built.attachments) {
