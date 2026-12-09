@@ -3,7 +3,7 @@ import { GenQueue, type PersistedState } from '../src/background/queue'
 import type { GenTask, RunResult } from '../src/messaging/protocol'
 
 const task = (id: string): GenTask => ({ generationId: id, kind: 'image', prompt: id, ratio: '16:9', files: [], timeoutMs: 1000, keepTabOpen: false })
-const ok: RunResult = { ok: true, mime: 'image/png', bytes: new ArrayBuffer(1) }
+const ok: RunResult = { ok: true, mime: 'image/png', b64: 'AA==' }
 
 function harness() {
   const started: string[] = []

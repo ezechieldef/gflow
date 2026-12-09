@@ -2,7 +2,7 @@ import type { MediaKind, Ratio } from '../storage/types'
 
 export type ErrorCode = 'refus' | 'quota' | 'interface' | 'timeout' | 'annulée'
 
-export interface TaskFile { name: string; mime: string; bytes: ArrayBuffer }
+export interface TaskFile { name: string; mime: string; b64: string }
 export interface GenTask {
   generationId: string
   kind: MediaKind
@@ -13,7 +13,7 @@ export interface GenTask {
   keepTabOpen: boolean
 }
 
-export interface MediaResult { mime: string; bytes: ArrayBuffer; geminiUrl?: string }
+export interface MediaResult { mime: string; b64: string; geminiUrl?: string }
 export type RunResult = ({ ok: true } & MediaResult) | { ok: false; code: ErrorCode; message: string }
 
 export type AppToSw =
@@ -22,6 +22,7 @@ export type AppToSw =
   | { t: 'resume' }
   | { t: 'state?' }
   | { t: 'claim-pending' }
+  | { t: 'ack'; generationId: string }
 
 export interface QueueState { current: string | null; queued: string[]; paused: boolean }
 
