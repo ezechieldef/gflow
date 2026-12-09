@@ -139,6 +139,9 @@ export class Repos {
   listGenerations(projectId: string) {
     return rows<Generation>(this.db.all('select * from generation where project_id=? and deleted_at is null order by created_at desc, rowid desc', [projectId]))
   }
+  listUnfinishedGenerations() {
+    return rows<Generation>(this.db.all("select * from generation where status in ('en_attente','en_cours') and deleted_at is null"))
+  }
   listPromptHistory(characterId: string) {
     return rows<Generation>(this.db.all('select * from generation where target_character_id=? and deleted_at is null order by created_at desc, rowid desc', [characterId]))
   }

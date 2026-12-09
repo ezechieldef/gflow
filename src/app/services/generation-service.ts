@@ -45,7 +45,12 @@ export class GenerationService {
     this.timeouts = opts.timeouts ?? { image: 3 * 60_000, video: 15 * 60_000 }
   }
 
+  private startedAt = 0
+  private chain: Promise<void> = Promise.resolve()
+  private reconciled = false
+
   start() {
+    this.startedAt = Date.now()
     this.bridge.onMessage(m => this.handle(m))
     this.bridge.send({ t: 'claim-pending' })
     this.bridge.send({ t: 'state?' })
@@ -111,8 +116,26 @@ export class GenerationService {
   cancel(id: string) { this.bridge.send({ t: 'cancel', generationId: id }) }
   resume() { this.bridge.send({ t: 'resume' }) }
 
-  async handle(m: SwToApp): Promise<void> {
+  /** Les messages du service worker sont traités l'un après l'autre (résultats en attente avant l'état). */
+  handle(m: SwToApp): Promise<void> {
+    const run = this.chain.then(() => this.process(m))
+    this.chain = run.catch(() => {})
+    return run
+  }
+
+  /** Au premier état reçu : une génération d'une session précédente que la file ignore ne finira jamais. */
+  private reconcile(known: Set<string>) {
+    if (this.reconciled) return
+    this.reconciled = true
+    for (const g of this.repos.listUnfinishedGenerations()) {
+      if (g.createdAt > this.startedAt || known.has(g.id)) continue
+      this.repos.updateGeneration(g.id, { status: 'échec', error: "Génération interrompue : l'extension a été redémarrée avant la fin. Relancez-la.", finishedAt: Date.now() })
+    }
+  }
+
+  private async process(m: SwToApp): Promise<void> {
     if (m.t === 'state') {
+      this.reconcile(new Set([...(m.current ? [m.current] : []), ...m.queued]))
       this.paused = m.paused
       for (const id of [m.current, ...m.queued]) {
         const g = id ? this.repos.getGeneration(id) : null

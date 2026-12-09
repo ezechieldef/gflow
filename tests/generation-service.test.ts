@@ -93,4 +93,32 @@ describe('GenerationService', () => {
   it('prompt vide sans ingrédient → refusé', async () => {
     await expect(svc.submit({ ...base(), text: '  ' })).rejects.toThrow(/prompt/i)
   })
+
+  describe('réconciliation au démarrage', () => {
+    function oldGen(status: string) {
+      const g = repos.createGeneration({ projectId: pid, type: 'image', prompt: 'p', finalPrompt: 'p', settings: { ratio: '9:16' } }, [])
+      repos.db.run('update generation set created_at=1, status=? where id=?', [status, g.id])
+      return g.id
+    }
+    it('une génération d\'une session précédente inconnue de la file passe en échec', async () => {
+      const waiting = oldGen('en_attente'), running = oldGen('en_cours'), known = oldGen('en_attente')
+      await receive({ t: 'state', current: null, queued: [known], paused: false })
+      expect(repos.getGeneration(waiting)).toMatchObject({ status: 'échec' })
+      expect(repos.getGeneration(waiting)!.error).toMatch(/interrompue/i)
+      expect(repos.getGeneration(running)!.status).toBe('échec')
+      expect(repos.getGeneration(known)!.status).toBe('en_attente')
+    })
+    it('une génération lancée pendant cette session n\'est pas touchée', async () => {
+      const id = await svc.submit(base())
+      await receive({ t: 'state', current: null, queued: [], paused: false })
+      expect(repos.getGeneration(id)!.status).toBe('en_attente')
+    })
+    it('un résultat en attente arrivé avant l\'état gagne sur la réconciliation', async () => {
+      const id = oldGen('en_cours')
+      const done = receive(okResult(id))
+      await receive({ t: 'state', current: null, queued: [], paused: false })
+      await done
+      expect(repos.getGeneration(id)!.status).toBe('terminée')
+    })
+  })
 })
