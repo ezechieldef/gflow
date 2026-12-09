@@ -1,7 +1,11 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
-import AssetThumb from '../components/AssetThumb.vue'
+import AppShell from '../components/AppShell.vue'
+import MediaCard from '../components/MediaCard.vue'
+import UiBadge from '../components/ui/UiBadge.vue'
+import UiButton from '../components/ui/UiButton.vue'
+import UiInput from '../components/ui/UiInput.vue'
 import { useTasks } from '../stores/tasks'
 import { useWorkspace } from '../stores/workspace'
 import type { ImageKind, Ratio } from '../../storage/types'
@@ -10,6 +14,7 @@ const route = useRoute()
 const ws = useWorkspace()
 const tasks = useTasks()
 const pid = computed(() => String(route.params.pid))
+const project = computed(() => ws.repos!.getProject(pid.value))
 const cid = computed(() => String(route.params.cid))
 const tick = ref(0)
 const bump = () => tick.value++
@@ -27,6 +32,14 @@ const infos = ref(character.value?.infos ?? '')
 const modify = ref('')
 const ratio = ref<Ratio>('9:16')
 const error = ref<string | null>(null)
+watch(cid, () => {
+  name.value = character.value?.name ?? ''
+  voice.value = character.value?.voice ?? ''
+  infos.value = character.value?.infos ?? ''
+  modify.value = ''
+  kind.value = 'portrait'
+  error.value = null
+})
 
 function save(patch: Parameters<NonNullable<typeof ws.repos>['updateCharacter']>[1]) {
   ws.repos!.updateCharacter(cid.value, patch)
@@ -56,60 +69,65 @@ async function rerun(id: string) {
 </script>
 
 <template>
-  <div v-if="character" class="page wide">
-    <router-link :to="`/p/${pid}/characters`" class="muted">← Personnages</router-link>
-    <div class="cols">
-      <section class="card col">
-        <input v-model="name" data-test="name" @blur="name.trim() && save({ name: name.trim() })" />
-        <button data-test="favorite" @click="toggleFavorite">{{ character.favorite ? '★ Favori' : '☆ Favori' }}</button>
-        <label>Voix<textarea v-model="voice" data-test="voice" placeholder="Décrivez la voix…" @blur="save({ voice })" /></label>
-        <label>Infos<textarea v-model="infos" data-test="infos" placeholder="Âge, apparence, tenue…" @blur="save({ infos })" /></label>
-      </section>
-
-      <section class="col">
-        <div class="row">
-          <button data-test="kind-portrait" :class="{ primary: kind === 'portrait' }" @click="kind = 'portrait'">Portrait</button>
-          <button data-test="kind-body" :class="{ primary: kind === 'body' }" @click="kind = 'body'">Corps</button>
-        </div>
-        <div class="big"><AssetThumb :asset-id="currentAssetId" /></div>
-        <div class="row versions">
-          <button v-for="v in versions" :key="v.id" data-test="version" class="ver" :class="{ cur: v.assetId === currentAssetId }" @click="revert(v.id)">
-            <AssetThumb :asset-id="v.assetId" />
-          </button>
-        </div>
-        <textarea v-model="modify" data-test="modify" rows="2" placeholder="Que voulez-vous modifier ?" />
-        <div class="row">
-          <select v-model="ratio" style="width: auto"><option value="9:16">9:16</option><option value="16:9">16:9</option></select>
-          <button data-test="modify-go" class="primary" :disabled="!modify.trim()" @click="go">Générer</button>
-        </div>
-        <p v-if="error" data-test="error" class="badge err">{{ error }}</p>
-      </section>
-
-      <section class="card col">
-        <h3>Historique des prompts</h3>
-        <p v-if="!history.length" class="muted">Aucun prompt pour l’instant.</p>
-        <div v-for="g in history" :key="g.id" class="hist">
-          <span class="badge">{{ g.targetKind === 'body' ? 'corps' : 'portrait' }} · {{ g.status }}</span>
-          <p>{{ g.prompt }}</p>
-          <div class="row">
-            <button :data-test="`rerun-${g.id}`" @click="rerun(g.id)">Relancer</button>
-            <button :data-test="`reuse-${g.id}`" @click="modify = g.prompt">Réutiliser</button>
+  <AppShell :project-id="pid" :name="project?.name ?? ''" section="characters">
+    <main class="detail-page">
+      <router-link :to="`/p/${pid}/characters`" class="detail-back">← Personnages</router-link>
+      <div v-if="character" class="detail-columns">
+        <section class="detail-preview character-preview" aria-label="Images du personnage">
+          <div class="row flex-wrap" role="group" aria-label="Image du personnage">
+            <UiButton data-test="kind-portrait" :variant="kind === 'portrait' ? 'primary' : 'ghost'" :aria-pressed="kind === 'portrait'" @click="kind = 'portrait'">Portrait</UiButton>
+            <UiButton data-test="kind-body" :variant="kind === 'body' ? 'primary' : 'ghost'" :aria-pressed="kind === 'body'" @click="kind = 'body'">Corps</UiButton>
           </div>
-        </div>
-      </section>
-    </div>
-  </div>
-  <div v-else class="page"><p class="muted">Personnage introuvable.</p></div>
+          <MediaCard :asset-id="currentAssetId" :label="character.name" placeholder="person" mode="viewer" />
+          <div v-if="versions.length" class="row versions">
+            <button v-for="(v, index) in versions" :key="v.id" data-test="version" class="version" :aria-pressed="v.assetId === currentAssetId" :aria-label="`Version ${index + 1}`" @click="revert(v.id)">
+              <MediaCard :asset-id="v.assetId" mode="chip" />
+            </button>
+          </div>
+          <label class="detail-field">Modifier l’image
+            <textarea v-model="modify" data-test="modify" rows="2" placeholder="Que voulez-vous modifier ?" />
+          </label>
+          <div class="row flex-wrap">
+            <select v-model="ratio" class="w-auto" aria-label="Ratio"><option value="9:16">9:16</option><option value="16:9">16:9</option></select>
+            <UiButton data-test="modify-go" variant="primary" :disabled="!modify.trim()" @click="go">Générer</UiButton>
+          </div>
+          <p v-if="error" data-test="error" class="detail-error" role="alert">{{ error }}</p>
+        </section>
+
+        <section class="detail-panel">
+          <div class="row justify-between flex-wrap">
+            <h2 class="m-0">Personnage</h2>
+            <UiButton data-test="favorite" variant="ghost" :aria-pressed="!!character.favorite" @click="toggleFavorite">{{ character.favorite ? '★ Favori' : '☆ Favori' }}</UiButton>
+          </div>
+          <label class="detail-field">Nom
+            <UiInput v-model="name" data-test="name" @blur="name.trim() ? save({ name: name.trim() }) : name = character.name" />
+          </label>
+          <label class="detail-field">Voix<textarea v-model="voice" data-test="voice" placeholder="Décrivez la voix…" @blur="save({ voice })" /></label>
+          <label class="detail-field">Infos<textarea v-model="infos" data-test="infos" placeholder="Âge, apparence, tenue…" @blur="save({ infos })" /></label>
+          <section class="history">
+            <h3>Historique des prompts</h3>
+            <p v-if="!history.length" class="muted">Aucun prompt pour l’instant.</p>
+            <article v-for="g in history" :key="g.id" class="history-entry">
+              <UiBadge>{{ g.targetKind === 'body' ? 'corps' : 'portrait' }} · {{ g.status }}</UiBadge>
+              <p>{{ g.prompt }}</p>
+              <div class="row flex-wrap">
+                <UiButton :data-test="`rerun-${g.id}`" @click="rerun(g.id)">Relancer</UiButton>
+                <UiButton :data-test="`reuse-${g.id}`" @click="modify = g.prompt">Réutiliser</UiButton>
+              </div>
+            </article>
+          </section>
+        </section>
+      </div>
+      <p v-else class="muted">Personnage introuvable.</p>
+    </main>
+  </AppShell>
 </template>
 
 <style scoped>
-.wide { max-width: 1200px; }
-.cols { display: grid; grid-template-columns: 280px 1fr 300px; gap: 1rem; margin-top: 1rem; }
-.col { display: grid; gap: .6rem; align-content: start; }
-.big { max-width: 420px; }
+.character-preview { display: grid; gap: .65rem; }
 .versions { flex-wrap: wrap; }
-.ver { width: 64px; padding: 2px; }
-.ver.cur { border-color: var(--accent); }
-.hist { border-top: 1px solid var(--line); padding-top: .5rem; }
-label { display: grid; gap: .25rem; color: var(--muted); }
+.version { width: 56px; padding: 2px; }
+.version[aria-pressed="true"] { border-color: var(--color-violet); }
+.history, .history-entry { border-top: 1px solid var(--color-outline); padding-top: .7rem; }
+.history-entry { margin-top: .6rem; display: grid; gap: .4rem; }
 </style>

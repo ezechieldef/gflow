@@ -48,3 +48,13 @@ a { color: var(--accent); text-decoration: none; }
 .badge.err { color: var(--danger); border-color: var(--danger); }
 .badge.ok { color: var(--ok); border-color: var(--ok); }
 .banner { background: #2a2411; border: 1px solid var(--warn); border-radius: var(--radius); padding: .6rem .9rem; }
+
+.detail-page { width: min(100%, 96rem); margin-inline: auto; padding: clamp(.85rem, 2.6vw, 2.25rem); }
+.detail-back { display: inline-block; margin-bottom: 1rem; color: var(--color-subtle); }
+.detail-columns { display: grid; grid-template-columns: minmax(0, 1fr) minmax(17rem, .55fr); align-items: start; gap: clamp(.7rem, 1.6vw, 1.4rem); }
+.detail-preview, .detail-panel { min-width: 0; border: 1px solid var(--color-outline); border-radius: var(--radius-panel); padding: clamp(.65rem, 1.5vw, 1rem); background: var(--color-surface); }
+.detail-panel { display: grid; gap: .85rem; overflow-wrap: anywhere; }
+.detail-field { display: grid; gap: .3rem; color: var(--color-subtle); font-size: .8125rem; }
+.detail-field :is(input, textarea) { color: var(--color-ink); font-size: .875rem; }
+.detail-error { color: var(--color-critical); }
+@media (max-width: 940px) { .detail-columns { grid-template-columns: minmax(0, 1fr); } }
