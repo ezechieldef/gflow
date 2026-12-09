@@ -19,8 +19,11 @@ export const useTasks = defineStore('tasks', () => {
     return service
   }
 
+  /** Test : remplace le service par un faux. */
+  function inject(s: GenerationService) { service = markRaw(s); s.subscribe(() => { paused.value = s.paused; version.value++ }) }
+
   return {
-    paused, version,
+    paused, version, inject,
     start: () => void get(),
     submit: (...a: Parameters<GenerationService['submit']>) => get().submit(...a),
     retry: (id: string) => get().retry(id),
