@@ -18,36 +18,31 @@
   --radius-panel: 18px;
 }
 
-:root {
-  --bg: var(--color-canvas); --panel: var(--color-surface); --panel-2: var(--color-raised); --line: var(--color-outline);
-  --text: var(--color-ink); --muted: var(--color-subtle); --accent: var(--color-violet); --accent-2: var(--color-violet-solid); --danger: var(--color-critical); --ok: var(--color-success); --warn: var(--color-warning);
-  --radius: var(--radius-panel); font-family: var(--font-sans); color-scheme: dark;
-}
-* { box-sizing: border-box; }
-body { margin: 0; background: var(--bg); color: var(--text); }
+:root { color-scheme: dark; font-family: var(--font-sans); }
+body { margin: 0; background: var(--color-canvas); color: var(--color-ink); font-family: var(--font-sans); font-size: .875rem; }
 h1 { font-size: 1.75rem; }
 h2 { font-size: 1.25rem; }
 h3 { font-size: 1rem; }
-h1, h2, h3 { margin: 0 0 .5rem; font-weight: 600; }
+h1, h2, h3 { margin: 0 0 .5rem; font-weight: 650; line-height: 1.25; }
 button, input, textarea, select { font: inherit; color: inherit; }
-button { background: var(--panel-2); border: 1px solid var(--line); border-radius: 8px; padding: .45rem .8rem; cursor: pointer; }
-button:hover:not(:disabled) { border-color: var(--accent); }
-button.primary { background: var(--accent-2); border-color: var(--accent-2); }
-button.danger { color: var(--danger); }
-button:disabled { opacity: .45; cursor: not-allowed; }
-input, textarea, select { background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: .5rem .7rem; width: 100%; }
-textarea { resize: vertical; min-height: 4rem; }
-a { color: var(--accent); text-decoration: none; }
-.muted { color: var(--muted); }
+button { background: var(--color-raised); border: 1px solid var(--color-outline); border-radius: var(--radius-control); padding: .45rem .8rem; cursor: pointer; }
+button:hover:not(:disabled) { border-color: var(--color-violet); }
+button:disabled { opacity: .6; cursor: not-allowed; }
+input, textarea, select { background: var(--color-canvas); border: 1px solid var(--color-outline); border-radius: var(--radius-control); padding: .5rem .7rem; }
+input, textarea { width: 100%; }
+input::placeholder, textarea::placeholder { color: var(--color-subtle); }
+input::file-selector-button { margin-inline-end: .55em; padding: .15rem .5rem; background: var(--color-raised); border: 1px solid var(--color-outline); border-radius: 6px; color: var(--color-ink); cursor: pointer; }
+textarea { resize: vertical; min-height: 3rem; }
+a { color: var(--color-violet); text-decoration: none; }
+summary { cursor: pointer; }
+:where(a, button, input, textarea, select, summary):focus-visible { outline: 2px solid var(--color-violet); outline-offset: 2px; }
+:where(a, button, input, textarea, select) { transition: color 150ms ease, background-color 150ms ease, border-color 150ms ease; }
+.muted { color: var(--color-subtle); }
 .row { display: flex; gap: .6rem; align-items: center; }
-.card { background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); padding: 1rem; }
-.page { max-width: 900px; margin: 0 auto; padding: 2rem 1.2rem; }
-.grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: .8rem; }
-.badge { font-size: .75rem; padding: .1rem .5rem; border-radius: 999px; background: var(--panel-2); border: 1px solid var(--line); }
-.badge.warn { color: var(--warn); border-color: var(--warn); }
-.badge.err { color: var(--danger); border-color: var(--danger); }
-.badge.ok { color: var(--ok); border-color: var(--ok); }
-.banner { background: #2a2411; border: 1px solid var(--warn); border-radius: var(--radius); padding: .6rem .9rem; }
+.banner { background: #2a241a; color: var(--color-warning); border: 1px solid var(--color-warning); border-radius: var(--radius-panel); padding: .6rem .9rem; }
+@media (prefers-reduced-motion: reduce) {
+  :where(a, button, input, textarea, select) { transition: none; }
+}
 
 .detail-page { width: min(100%, 96rem); margin-inline: auto; padding: clamp(.85rem, 2.6vw, 2.25rem); }
 .detail-back { display: inline-block; margin-bottom: 1rem; color: var(--color-subtle); }

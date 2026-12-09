@@ -84,7 +84,7 @@ describe('galerie du projet', () => {
 
     expect(w.text()).toContain('2 images · 2 vidéos')
     await w.get('[data-test=media-filter] button:last-child').trigger('click')
-    const cards = () => w.findAll('[data-test=generation-card]').map(card => card.get('a').attributes('aria-label'))
+    const cards = () => w.findAll('[data-test=generation-card]').map(card => card.get('.media-label').text())
     expect(cards()).toEqual(['Nouveau clip', 'Ancien clip'])
     expect(w.findAll('[data-test=import-card]')).toHaveLength(0)
     await w.get('[data-test=media-sort]').setValue('oldest')

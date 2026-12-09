@@ -27,8 +27,8 @@ function create() {
 <template>
   <UiDialog title="Nouvelle scène" @close="emit('close')">
     <UiInput v-model="name" autofocus aria-label="Nom" data-test="scene-name" placeholder="Nom" />
-    <textarea v-model="description" data-test="scene-desc" placeholder="Description (ambiance, lieu, lumière…)" />
-    <select v-model="assetId" data-test="scene-asset">
+    <textarea v-model="description" data-test="scene-desc" aria-label="Description de la scène" placeholder="Description (ambiance, lieu, lumière…)" />
+    <select v-model="assetId" data-test="scene-asset" aria-label="Média de la scène">
       <option value="">— sans média —</option>
       <option v-for="a in proj.assets.value" :key="a.id" :value="a.id">{{ a.type === 'video' ? '🎞' : '🖼' }} {{ a.path.split('/').pop() }}</option>
     </select>

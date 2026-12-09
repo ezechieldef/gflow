@@ -116,8 +116,8 @@ async function retry(id: string) {
           <p v-else-if="!generations.length" class="gallery-empty"><UiIcon name="gallery" /> Aucune génération pour ce filtre.</p>
           <div v-else class="media-columns">
             <article v-for="g in generations" :key="g.id" class="gallery-tile" data-test="generation-card">
-              <router-link :to="`/p/${pid}/generation/${g.id}`" class="media-link" :aria-label="g.prompt || 'Ouvrir la génération'">
-                <MediaCard :asset-id="g.assetId" :type="g.type" :ratio="g.settings.ratio" :status="g.status" :label="g.prompt || undefined" />
+              <router-link :to="`/p/${pid}/generation/${g.id}`" class="media-link">
+                <MediaCard :asset-id="g.assetId" :type="g.type" :ratio="g.settings.ratio" :status="g.status" :label="g.prompt || '(ingrédients seuls)'" />
               </router-link>
               <UiButton v-if="g.status === 'échec'" variant="danger" class="retry" :disabled="pendingRetries.has(g.id)" @click="retry(g.id)">Relancer</UiButton>
             </article>
@@ -183,10 +183,9 @@ async function retry(id: string) {
 .section-header, .section-title { margin-bottom: .75rem; }
 .section-header h2 { margin: 0; }
 .media-columns { columns: 16rem; column-gap: .85rem; }
-.gallery-tile { width: 100%; display: inline-block; break-inside: avoid; margin-bottom: .85rem; padding: .35rem; color: var(--color-ink); background: var(--color-surface); border: 1px solid var(--color-outline); border-radius: var(--radius-panel); }
+.gallery-tile { width: 100%; display: flow-root; break-inside: avoid; margin-bottom: .85rem; padding: .35rem; color: var(--color-ink); background: var(--color-surface); border: 1px solid var(--color-outline); border-radius: var(--radius-panel); }
 .gallery-tile:hover { border-color: var(--color-subtle); }
 .media-link { display: block; border-radius: .8rem; }
-.media-link.gallery-tile { display: inline-block; }
 .retry { margin: .35rem .3rem .1rem; }
 .drop, .gallery-empty { display: flex; align-items: center; flex-wrap: wrap; min-height: 70px; gap: .65rem; padding: .85rem 1rem; border: 1px dashed var(--color-outline); border-radius: var(--radius-panel); color: var(--color-subtle); }
 .drop svg, .gallery-empty svg { color: var(--color-violet); flex: none; }

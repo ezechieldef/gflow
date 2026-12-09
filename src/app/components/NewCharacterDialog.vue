@@ -61,11 +61,11 @@ async function create() {
       <UiButton data-test="mode-asset" :variant="mode === 'asset' ? 'primary' : 'default'" :aria-pressed="mode === 'asset'" @click="mode = 'asset'">Image du projet</UiButton>
     </div>
     <template v-if="mode === 'prompt'">
-      <textarea v-model="prompt" data-test="char-prompt" placeholder="Décrivez le personnage (le portrait puis le corps seront générés)" />
-      <select v-model="ratio"><option value="9:16">9:16</option><option value="16:9">16:9</option></select>
+      <textarea v-model="prompt" data-test="char-prompt" aria-label="Prompt du personnage" placeholder="Décrivez le personnage (le portrait puis le corps seront générés)" />
+      <select v-model="ratio" aria-label="Ratio"><option value="9:16">9:16</option><option value="16:9">16:9</option></select>
     </template>
-    <input v-else-if="mode === 'import'" type="file" accept="image/*" @change="file = ($event.target as HTMLInputElement).files?.[0] ?? null" />
-    <select v-else v-model="assetId" data-test="char-asset">
+    <input v-else-if="mode === 'import'" type="file" aria-label="Importer une image" accept="image/*" @change="file = ($event.target as HTMLInputElement).files?.[0] ?? null" />
+    <select v-else v-model="assetId" data-test="char-asset" aria-label="Image du projet">
       <option value="">— choisir —</option>
       <option v-for="a in images" :key="a.id" :value="a.id">{{ a.path.split('/').pop() }}</option>
     </select>

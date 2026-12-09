@@ -11,7 +11,7 @@ export function mediaLabel(kind: MediaKind): string {
 }
 
 export function formatRatio(asset?: Pick<Asset, 'width' | 'height'> | null, fallback?: Ratio): string | undefined {
-  if (!asset?.width || !asset.height) return fallback
+  if (!asset?.width || !asset.height || !Number.isSafeInteger(asset.width) || !Number.isSafeInteger(asset.height) || asset.width < 0 || asset.height < 0) return fallback
   const { width, height } = asset
   const common = [[16, 9], [9, 16], [1, 1], [4, 3], [3, 4], [3, 2], [2, 3]]
   const close = common.find(([w, h]) => Math.abs((width * h) / (height * w) - 1) <= 0.01)

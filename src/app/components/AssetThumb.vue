@@ -18,6 +18,7 @@ const near = useNearViewport(thumb, () => !!props.lazy)
 const url = useAssetUrl(() => !props.lazy || near.value ? props.assetId : null)
 const kind = computed(() => props.type ?? (props.assetId ? ws.repos?.getAsset(props.assetId)?.type : undefined) ?? 'image')
 const playing = ref(false)
+const hovered = ref(false)
 const poster = ref<string>()
 
 watch([url, kind, () => props.controls], ([src, type, controls], _, onCleanup) => {
@@ -42,7 +43,7 @@ watch([url, kind, () => props.controls], ([src, type, controls], _, onCleanup) =
         context.drawImage(preview, 0, 0, canvas.width, canvas.height)
         poster.value = canvas.toDataURL('image/jpeg', .8)
       }
-    } finally { clean() }
+    } catch { /* la vidéo reste lisible au survol */ } finally { clean() }
   }
   preview.onerror = clean
   preview.src = src
@@ -57,14 +58,24 @@ function playPreview() {
   if (props.controls || !video.value || window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return
   void video.value.play().catch(() => {})
 }
+watch(video, () => {
+  playing.value = false
+  if (hovered.value) playPreview()
+})
+function enterPreview(event: PointerEvent) {
+  if (event.pointerType !== 'mouse') return
+  hovered.value = true
+  playPreview()
+}
 function pausePreview() {
+  hovered.value = false
   if (!props.controls) video.value?.pause()
 }
 </script>
 
 <template>
-  <div ref="thumb" class="thumb" @mouseenter="playPreview" @mouseleave="pausePreview">
-    <video v-if="url && kind === 'video'" ref="video" :src="url" :poster="poster" :muted="!controls" :loop="!controls" :controls="controls" :preload="controls ? 'metadata' : 'none'" :aria-label="controls ? label : undefined" playsinline @playing="playing = true" @pause="playing = false" />
+  <div ref="thumb" class="thumb" @pointerenter="enterPreview" @pointerleave="pausePreview">
+    <video v-if="url && kind === 'video'" ref="video" :src="url" :poster="poster" :muted="!controls" :loop="!controls" :controls="controls" :preload="controls ? 'auto' : 'none'" :aria-label="controls ? label : undefined" playsinline @playing="playing = true" @pause="playing = false" />
     <img v-else-if="url" :src="url" :alt="controls ? (label ?? '') : ''" decoding="async" />
     <slot v-else name="placeholder"><UiIcon :name="kind" /></slot>
     <span v-if="assetId && kind === 'video' && !controls && (!playing || !url)" class="play-mark"><UiIcon name="play" /></span>
@@ -74,6 +85,6 @@ function pausePreview() {
 <style scoped>
 .thumb { position: relative; width: 100%; aspect-ratio: 1; background: var(--color-raised); border-radius: var(--radius-control); overflow: hidden; display: grid; place-items: center; color: var(--color-subtle); }
 .thumb img, .thumb video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
-.play-mark { display: grid; place-items: center; width: 34px; height: 34px; border-radius: 50%; background: #101015dc; color: white; pointer-events: none; }
+.play-mark { position: absolute; z-index: 1; left: 50%; top: 50%; transform: translate(-50%, -50%); display: grid; place-items: center; width: 34px; height: 34px; border-radius: 50%; background: #101015dc; color: white; pointer-events: none; }
 .play-mark svg { width: 16px; height: 16px; fill: currentColor; }
 </style>
