@@ -1,9 +1,12 @@
 <script setup lang="ts">
 import UiIcon from './ui/UiIcon.vue'
+import { ref } from 'vue'
+import SettingsDialog from './SettingsDialog.vue'
 import UiMenu from './ui/UiMenu.vue'
 import { webAppAvailable, webAppUrl } from '../web-access'
 
 // Masqué dans un onglet normal : on y est déjà.
+const settings = ref(false)
 const showWebLink = webAppAvailable()
 
 defineProps<{ projectId: string; name: string; section: string; collapsed: boolean }>()
@@ -31,6 +34,9 @@ const items = [
       <a v-if="showWebLink" :href="webAppUrl()" target="_blank" rel="noopener" class="nav-item" data-test="open-in-tab" title="Ouvrir la version web dans un onglet">
         <UiIcon name="external" /><span class="nav-label">Ouvrir dans un onglet</span>
       </a>
+      <button type="button" class="nav-item" data-test="open-settings" title="Réglages" @click="settings = true">
+        <UiIcon name="settings" /><span class="nav-label">Réglages</span>
+      </button>
       <router-link :to="`/p/${projectId}/trash`" class="nav-item" :class="{ active: section === 'trash' }" :aria-current="section === 'trash' ? 'page' : undefined" title="Corbeille">
         <UiIcon name="trash" /><span class="nav-label">Corbeille</span>
       </router-link>
@@ -38,6 +44,7 @@ const items = [
         <UiIcon name="panel" /><span class="nav-label">Réduire</span>
       </button>
     </div>
+    <SettingsDialog v-if="settings" @close="settings = false" />
   </nav>
 </template>
 

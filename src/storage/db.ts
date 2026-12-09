@@ -79,6 +79,9 @@ const MIGRATIONS: string[] = [
   create index idx_montage_order on montage_clip(montage_id, position);
   create index idx_montage_asset on montage_clip(asset_id);
   `,
+  `
+  create table setting (key text primary key, value text not null);
+  `,
 ]
 
 export interface OpenOptions {

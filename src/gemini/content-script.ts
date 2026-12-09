@@ -9,6 +9,7 @@ async function run(task: GenTask) {
   let step = 'init'
   try {
     const files = task.files.map(f => new File([fromB64(f.b64) as BlobPart], f.name, { type: f.mime }))
+    if (task.temporaryChat) { step = 'temporaryChat'; await send({ t: 'progress', step }); await adapter.enableTemporaryChat() }
     step = 'selectMode'; await send({ t: 'progress', step }); await adapter.selectMode(task.kind)
     step = 'attachFiles'; await send({ t: 'progress', step }); await adapter.attachFiles(files)
     step = 'typePrompt'; await send({ t: 'progress', step }); await adapter.typePrompt(task.prompt)

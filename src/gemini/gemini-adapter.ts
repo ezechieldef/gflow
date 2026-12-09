@@ -22,6 +22,8 @@ export const SELECTORS = {
 export const TRAILING_ICONS = /(?:thumb_up|thumb_down|refresh|content_copy|more_horiz|volume_up|share|edit)+\s*$/
 
 export const TEXTS = {
+  // Libellé du bouton « Discussion temporaire » — NON relevé sur la page réelle : candidats FR/EN (voir docs/gemini-selectors.md).
+  temporaryChat: /discussion temporaire|chat temporaire|temporary chat/i,
   uploadItem: /importer des fichiers|upload files?/i,
   mode: { image: /cr[ée]e[rz] des images|create images?/i, video: /cr[ée]e[rz] des vid[ée]os|create videos?/i },
   // Refus relevé : « Je ne peux pas créer ce type de vidéo. Puis-je vous aider avec autre chose ? »
@@ -95,6 +97,24 @@ export function createGeminiAdapter(doc: Document, opts: AdapterOptions = {}) {
     async waitUntilReady(timeoutMs: number): Promise<void> {
       const el = await waitFor(() => find(SELECTORS.input), timeoutMs)
       if (!el) throw new AdapterError('interface', 'Interface Gemini non reconnue : champ de saisie introuvable.', 'waitUntilReady')
+    },
+
+    /**
+     * Active « Discussion temporaire » (meilleur effort : false si le bouton est introuvable, la génération continue alors en discussion normale).
+     * Déjà actif (aria-pressed / aria-checked) → rien à faire.
+     */
+    async enableTemporaryChat(): Promise<boolean> {
+      const candidates = () => [...doc.querySelectorAll<HTMLElement>('button, a, [role="button"], [role="menuitem"], [role="menuitemcheckbox"], [role="switch"]')]
+        .filter(el => TEXTS.temporaryChat.test(`${el.getAttribute('aria-label') ?? ''} ${el.getAttribute('mattooltip') ?? ''} ${textOf(el)}`))
+      const el = await waitFor(() => candidates()[0], opts.menuWaitMs ?? 2000)
+      if (!el) return false
+      const on = (e: HTMLElement) => e.getAttribute('aria-pressed') === 'true' || e.getAttribute('aria-checked') === 'true'
+      if (on(el)) return true
+      el.click()
+      await human()
+      // Le composer peut être recréé après le basculement : on attend que le champ de saisie revienne.
+      await waitFor(() => find(SELECTORS.input), 5000)
+      return true
     },
 
     /** Ouvre le menu « + » et coche l'outil image/vidéo. Meilleur effort : false si introuvable (le prompt porte déjà la consigne). */

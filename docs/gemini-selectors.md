@@ -17,6 +17,7 @@ Tous les sélecteurs et textes de reconnaissance sont dans `src/gemini/gemini-ad
 | Image résultat | `model-response img[src*="gg-dl"]` — URL `https://lh3.google.com/gg-dl/…=s2048-rw` (2048×2048 pour 1:1), boutons « Télécharger en taille réelle », « Animer l'image » |
 | Vidéo résultat | `model-response video[src]` — URL `https://contribution.usercontent.google.com/download?c=…`, bouton `[data-test-id="download-button"]`, texte « Votre vidéo est prête ! » |
 | Refus | texte de la réponse : « Je ne peux pas créer ce type de vidéo. Puis-je vous aider avec autre chose ? » |
+| Discussion temporaire | **non relevé** : `TEXTS.temporaryChat` (`/discussion temporaire|temporary chat/`) est cherché dans `aria-label`, `mattooltip` ou le texte des boutons/menus ; déjà actif si `aria-pressed`/`aria-checked` vaut `true`. Activée par défaut, désactivable dans Réglages. |
 | Quota | **non relevé** (aucun quota atteint pendant le relevé) : les motifs de `TEXTS.quota` sont des candidats |
 
 ## Constats importants
@@ -28,6 +29,7 @@ Tous les sélecteurs et textes de reconnaissance sont dans `src/gemini/gemini-ad
 
 ## À vérifier avec l'extension chargée
 
+- [ ] Discussion temporaire : le bouton est trouvé, la discussion n'apparaît pas dans l'historique, et l'image/la vidéo se génèrent bien dans ce mode (sinon décocher le réglage et corriger `TEXTS.temporaryChat`)
 - [ ] Image seule, de bout en bout (y compris le téléchargement par le service worker)
 - [ ] Image avec 2 références
 - [ ] Vidéo (mode « Créez des vidéos », saisie, délai)

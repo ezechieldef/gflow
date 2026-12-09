@@ -11,6 +11,8 @@ export interface GenTask {
   files: TaskFile[]
   timeoutMs: number
   keepTabOpen: boolean
+  /** Active « Discussion temporaire » dans Gemini avant d'écrire (la discussion n'apparaît pas dans l'historique). */
+  temporaryChat?: boolean
 }
 
 export interface MediaResult { mime: string; b64: string; geminiUrl?: string }

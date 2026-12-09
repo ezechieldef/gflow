@@ -37,6 +37,17 @@ export class Repos {
     this.db.run('insert into project(id,name,created_at,updated_at) values(?,?,?,?)', [id, name, t, t])
     return this.getProject(id)!
   }
+  // ---- réglages (partagés par toutes les pages qui ouvrent ce dossier)
+  getSetting(key: string): string | null {
+    return this.db.all<{ value: string }>('select value from setting where key=?', [key])[0]?.value ?? null
+  }
+  setSetting(key: string, value: string) {
+    this.db.run('insert into setting(key,value) values(?,?) on conflict(key) do update set value=excluded.value', [key, value])
+  }
+  /** Discussion temporaire Gemini : activée par défaut ; l'utilisateur peut choisir de garder ses discussions. */
+  get temporaryChat(): boolean { return this.getSetting('gemini.temporaryChat') !== '0' }
+  set temporaryChat(on: boolean) { this.setSetting('gemini.temporaryChat', on ? '1' : '0') }
+
   getProject(id: string) {
     return row<Project>(this.db.all('select * from project where id=? and deleted_at is null', [id])[0])
   }

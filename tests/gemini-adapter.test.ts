@@ -108,3 +108,25 @@ describe('gemini-adapter', () => {
     expect(e).toMatchObject({ code: 'interface', step: 'send' })
   })
 })
+
+describe('discussion temporaire', () => {
+  it('clique le bouton « Discussion temporaire » et attend le retour du champ de saisie', async () => {
+    page(INPUT + '<button aria-label="Discussion temporaire">t</button>')
+    let clicks = 0
+    document.querySelector('button[aria-label="Discussion temporaire"]')!.addEventListener('click', () => { clicks++ })
+    adapter = createGeminiAdapter(document, fast)
+    await expect(adapter.enableTemporaryChat()).resolves.toBe(true)
+    expect(clicks).toBe(1)
+  })
+  it('ne reclique pas si la discussion temporaire est déjà active', async () => {
+    page(INPUT + '<button aria-label="Temporary chat" aria-pressed="true">t</button>')
+    let clicks = 0
+    document.querySelector('button[aria-pressed]')!.addEventListener('click', () => { clicks++ })
+    adapter = createGeminiAdapter(document, fast)
+    await expect(adapter.enableTemporaryChat()).resolves.toBe(true)
+    expect(clicks).toBe(0)
+  })
+  it('renvoie false (sans erreur) quand le bouton est introuvable', async () => {
+    await expect(adapter.enableTemporaryChat()).resolves.toBe(false)
+  })
+})

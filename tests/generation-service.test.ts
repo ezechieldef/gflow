@@ -122,3 +122,14 @@ describe('GenerationService', () => {
     })
   })
 })
+
+describe('discussion temporaire (réglage)', () => {
+  it('est demandée par défaut, et plus quand l’utilisateur la désactive', async () => {
+    await svc.submit(base())
+    repos.temporaryChat = false
+    expect(repos.temporaryChat).toBe(false)
+    await svc.submit(base())
+    const flags = sent.filter(m => m.t === 'enqueue').map(m => (m as Extract<AppToSw, { t: 'enqueue' }>).task.temporaryChat)
+    expect(flags).toEqual([true, false])
+  })
+})

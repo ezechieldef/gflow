@@ -99,7 +99,7 @@ it('migre une base v1, supprime les scènes et conserve les médias et référen
   legacy.close()
 
   const db = await open(files)
-  expect(db.all('pragma user_version')).toEqual([{ user_version: 2 }])
+  expect(db.all('pragma user_version')).toEqual([{ user_version: 3 }])
   expect(db.all("select name from sqlite_master where name='scene'")).toEqual([])
   expect(db.all('select type,ref_id from generation_ingredient order by position')).toEqual([{ type: 'asset', ref_id: 'a' }, { type: 'character', ref_id: 'c' }])
   expect(db.all('select asset_id, storyboard_step_id from generation')).toEqual([{ asset_id: 'a', storyboard_step_id: null }])
