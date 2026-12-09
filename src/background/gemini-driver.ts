@@ -10,6 +10,8 @@ export interface DriverEnv {
     add(l: (m: CsToSw, sender: { tab?: { id?: number } }) => void): void
     remove(l: (m: CsToSw, sender: { tab?: { id?: number } }) => void): void
   }
+  /** Télécharge le média (le service worker n'est pas soumis au CORS grâce aux host_permissions). */
+  fetchMedia(url: string): Promise<{ mime: string; b64: string }>
   readyTimeoutMs?: number
 }
 
@@ -61,8 +63,13 @@ export function createDriver(env: DriverEnv) {
           if (m === 'abort') { await close(); return { ok: false, code: 'annulée', message: 'Génération annulée.' } }
           if (m === 'timeout') return { ok: false, code: 'timeout', message: 'Délai dépassé : Gemini n’a pas rendu de résultat.' }
           if (m.t === 'done') {
-            if (!task.keepTabOpen) await close()
-            return { ok: true, mime: m.mime, b64: m.b64, geminiUrl: m.geminiUrl }
+            try {
+              const media = await env.fetchMedia(m.mediaUrl)
+              if (!task.keepTabOpen) await close()
+              return { ok: true, ...media, geminiUrl: m.geminiUrl }
+            } catch (e) {
+              return { ok: false, code: 'interface', message: `Média généré mais téléchargement impossible : ${(e as Error).message}` }
+            }
           }
           if (m.t === 'error') return { ok: false, code: m.code, message: m.message }
         }

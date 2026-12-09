@@ -34,5 +34,5 @@ export type SwToCs = { t: 'run'; task: GenTask }
 export type CsToSw =
   | { t: 'ready' }
   | { t: 'progress'; step: string }
-  | ({ t: 'done' } & MediaResult)
+  | { t: 'done'; mediaUrl: string; geminiUrl?: string }
   | { t: 'error'; code: Exclude<ErrorCode, 'timeout' | 'annulée'>; message: string }

@@ -1,5 +1,5 @@
 import { AdapterError, createGeminiAdapter } from './gemini-adapter'
-import { fromB64, toB64 } from '../messaging/bytes'
+import { fromB64 } from '../messaging/bytes'
 import type { CsToSw, GenTask, SwToCs } from '../messaging/protocol'
 
 const adapter = createGeminiAdapter(document)
@@ -16,9 +16,8 @@ async function run(task: GenTask) {
     step = 'awaitOutcome'; await send({ t: 'progress', step })
     const out = await adapter.awaitOutcome(task.kind, task.timeoutMs)
     if (!out.ok) return send({ t: 'error', code: out.code, message: out.message })
-    step = 'fetchMedia'; await send({ t: 'progress', step })
-    const m = await adapter.fetchMedia(out.media)
-    await send({ t: 'done', mime: m.mime, b64: toB64(m.bytes), geminiUrl: adapter.conversationUrl() ?? undefined })
+    // Le téléchargement des octets se fait dans le service worker : la page ne peut pas lire ces URL (CORS).
+    await send({ t: 'done', mediaUrl: out.media.url, geminiUrl: adapter.conversationUrl() ?? undefined })
   } catch (e) {
     const code = e instanceof AdapterError ? e.code : 'interface'
     const msg = e instanceof AdapterError ? e.message : `Erreur à l’étape « ${step} » : ${(e as Error).message}`

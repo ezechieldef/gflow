@@ -1,5 +1,6 @@
 import { GenQueue, type PersistedState } from './queue'
 import { createDriver, type DriverEnv } from './gemini-driver'
+import { toB64 } from '../messaging/bytes'
 import { dropPending, listPending, putPending } from './pending-media'
 import { swGet, swPut } from './sw-store'
 import type { AppToSw, CsToSw, SwToApp, SwToCs } from '../messaging/protocol'
@@ -22,6 +23,12 @@ const driverEnv: DriverEnv = {
   createTab: async url => (await chrome.tabs.create({ url, active: false })).id!,
   removeTab: id => chrome.tabs.remove(id),
   sendToTab: async (id, msg: SwToCs) => { await chrome.tabs.sendMessage(id, msg) },
+  fetchMedia: async url => {
+    const res = await fetch(url, { credentials: 'include' })
+    if (!res.ok) throw new Error(`HTTP ${res.status}`)
+    const blob = await res.blob()
+    return { mime: blob.type || (new URL(url).pathname.endsWith('.mp4') ? 'video/mp4' : 'image/png'), b64: toB64(new Uint8Array(await blob.arrayBuffer())) }
+  },
   onMessage: (() => {
     const map = new Map<Function, Parameters<typeof chrome.runtime.onMessage.addListener>[0]>()
     return {

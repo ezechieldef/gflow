@@ -1,9 +1,9 @@
 import { describe, it, expect, beforeEach } from 'vitest'
 import { createGeminiAdapter, AdapterError } from '../src/gemini/gemini-adapter'
 
-const fast = { pollMs: 5, humanDelay: async () => {} }
+const fast = { pollMs: 5, humanDelay: async () => {}, menuWaitMs: 30 }
 const page = (html: string) => { document.body.innerHTML = html }
-const INPUT = '<rich-textarea><div class="ql-editor" contenteditable="true" role="textbox"></div></rich-textarea><button class="send-button" aria-label="Envoyer le message"></button><input type="file" />'
+const INPUT = '<div data-test-id="prompt-input" contenteditable="true" role="textbox" aria-label="Demandez à Gemini"></div><button data-test-id="send-button" aria-label="Envoyer un message"></button><input type="file" accept="image/*" multiple><input type="file" multiple>'
 let adapter: ReturnType<typeof createGeminiAdapter>
 beforeEach(() => { page(INPUT); adapter = createGeminiAdapter(document, fast) })
 
@@ -18,13 +18,14 @@ describe('gemini-adapter', () => {
   it('attachFiles ajoute les fichiers à l’input', async () => {
     const f = new File([new Uint8Array([1, 2])], 'a.png', { type: 'image/png' })
     await adapter.attachFiles([f])
-    const input = document.querySelector('input[type=file]') as HTMLInputElement
+    // l'input « tout type, plusieurs fichiers » (sans accept) est choisi, pas celui limité aux images
+    const input = document.querySelectorAll('input[type=file]')[1] as HTMLInputElement
     expect(input.files?.length).toBe(1)
     expect(input.files?.[0].name).toBe('a.png')
   })
   it('typePrompt met le texte et déclenche input', async () => {
     let fired = 0
-    const ed = document.querySelector('.ql-editor')!
+    const ed = document.querySelector('[data-test-id=prompt-input]')!
     ed.addEventListener('input', () => fired++)
     await adapter.typePrompt('Bonjour\nmonde')
     expect(ed.textContent).toContain('Bonjour')
@@ -33,37 +34,50 @@ describe('gemini-adapter', () => {
   })
   it('send clique sur le bouton d’envoi', async () => {
     let clicked = false
-    document.querySelector('.send-button')!.addEventListener('click', () => (clicked = true))
+    document.querySelector('[data-test-id=send-button]')!.addEventListener('click', () => (clicked = true))
     await adapter.send()
     expect(clicked).toBe(true)
   })
-  it('selectMode clique sur l’outil vidéo quand il existe, sinon renvoie false', async () => {
+  it('selectMode renvoie false quand l’outil est introuvable', async () => {
     expect(await adapter.selectMode('video')).toBe(false)
-    page(INPUT + '<button>Créer des vidéos</button>')
-    let clicked = false
-    document.querySelector('button:not(.send-button)')!.addEventListener('click', () => (clicked = true))
+  })
+  it('selectMode coche « Créez des vidéos » (le libellé réel est « Créez », pas « Créer »)', async () => {
+    page(INPUT + '<div role="menuitemcheckbox" aria-checked="false"><span>movie</span>Créez des vidéos</div><div role="menuitemcheckbox">image_createCréer des images</div>')
+    let clicked = ''
+    document.querySelectorAll('[role=menuitemcheckbox]').forEach(e => e.addEventListener('click', () => (clicked = e.textContent!)))
     expect(await createGeminiAdapter(document, fast).selectMode('video')).toBe(true)
-    expect(clicked).toBe(true)
+    expect(clicked).toContain('vidéos')
+  })
+  it('selectMode ouvre le menu « + » si les outils ne sont pas visibles', async () => {
+    page(INPUT + '<button aria-label="Ouvrir le menu de saisie pour sélectionner des outils et des types d\'importation">plus</button>')
+    document.querySelector('button[aria-label*="menu de saisie"]')!.addEventListener('click', () => {
+      document.body.insertAdjacentHTML('beforeend', '<div role="menuitemcheckbox">image_createCréer des images</div>')
+    })
+    expect(await createGeminiAdapter(document, fast).selectMode('image')).toBe(true)
   })
   it('awaitOutcome → refus', async () => {
-    page(INPUT + '<model-response>Je ne peux pas générer cette image car elle enfreint nos règles.</model-response>')
+    page(INPUT + '<div data-test-id="model-response">Je ne peux pas générer cette image car elle enfreint nos règles.</div>')
     expect(await adapter.awaitOutcome('image', 200)).toMatchObject({ ok: false, code: 'refus' })
   })
   it('awaitOutcome → quota', async () => {
-    page(INPUT + '<model-response>Vous avez atteint votre limite de générations pour aujourd’hui.</model-response>')
+    page(INPUT + '<div data-test-id="model-response">Vous avez atteint votre limite de générations pour aujourd’hui.</div>')
     expect(await adapter.awaitOutcome('image', 200)).toMatchObject({ ok: false, code: 'quota' })
   })
   it('awaitOutcome → interface si rien n’apparaît avant le délai', async () => {
     expect(await adapter.awaitOutcome('image', 40)).toMatchObject({ ok: false, code: 'interface' })
   })
   it('awaitOutcome → ok quand une image générée apparaît', async () => {
-    setTimeout(() => page(INPUT + '<model-response><generated-image><img src="https://lh3.example/x.png"></generated-image></model-response>'), 20)
+    setTimeout(() => page(INPUT + '<div data-test-id="model-response"><img src="https://lh3.google.com/gg-dl/abc=s2048-rw"></div>'), 20)
     const r = await adapter.awaitOutcome('image', 500)
-    expect(r).toEqual({ ok: true, media: { url: 'https://lh3.example/x.png' } })
+    expect(r).toEqual({ ok: true, media: { url: 'https://lh3.google.com/gg-dl/abc=s2048-rw' } })
   })
   it('awaitOutcome → ok quand une vidéo apparaît', async () => {
-    page(INPUT + '<model-response><video src="https://v.example/x.mp4"></video></model-response>')
-    expect(await adapter.awaitOutcome('video', 200)).toEqual({ ok: true, media: { url: 'https://v.example/x.mp4' } })
+    page(INPUT + '<div data-test-id="model-response"><video src="https://contribution.usercontent.google.com/download?c=x"></video></div>')
+    expect(await adapter.awaitOutcome('video', 200)).toEqual({ ok: true, media: { url: 'https://contribution.usercontent.google.com/download?c=x' } })
+  })
+  it('refus réel relevé : « Je ne peux pas créer ce type de vidéo »', async () => {
+    page(INPUT + '<div data-test-id="model-response">Je ne peux pas créer ce type de vidéo. Puis-je vous aider avec autre chose ?</div>')
+    expect(await adapter.awaitOutcome('video', 200)).toMatchObject({ ok: false, code: 'refus' })
   })
   it('AdapterError porte code et étape', () => {
     const e = new AdapterError('interface', 'x', 'send')

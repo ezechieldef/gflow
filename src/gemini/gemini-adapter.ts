@@ -6,22 +6,24 @@
 import type { MediaKind } from '../storage/types'
 
 export const SELECTORS = {
-  input: ['rich-textarea .ql-editor', 'div[contenteditable="true"][role="textbox"]', 'div[contenteditable="true"]'],
-  send: ['button.send-button', 'button[aria-label*="Envoyer"]', 'button[aria-label*="Send"]'],
+  // Relevé du 2026-12-09 sur gemini.google.com (interface « Neon », FR) ; les classes CSS sont obfusquées, on s'appuie sur data-test-id / aria-label / rôles.
+  input: ['[data-test-id="prompt-input"]', 'div[role="textbox"][contenteditable="true"]', 'rich-textarea .ql-editor', 'div[contenteditable="true"]'],
+  send: ['[data-test-id="send-button"]', 'button[aria-label="Envoyer un message"]', 'button[aria-label*="Envoyer"]', 'button[aria-label*="Send"]'],
+  // Plusieurs <input type=file> cachés existent ; on choisit celui qui accepte plusieurs fichiers de tout type (voir pickFileInput).
   fileInput: ['input[type="file"]'],
-  uploadMenu: ['button[aria-label*="Importer"]', 'button[aria-label*="Upload"]', 'button[aria-label*="Ajouter"]', 'button[aria-label*="Add"]'],
-  uploadItem: ['[role="menuitem"]', 'button'],
-  modeCandidates: ['button', '[role="menuitem"]', '[role="option"]', 'mat-chip', '.chip'],
-  toolsMenu: ['button[aria-label*="Outils"]', 'button[aria-label*="Tools"]'],
-  response: ['model-response', 'message-content', '.model-response-text'],
-  image: ['generated-image img', 'single-image img', 'img.image', 'img[src*="googleusercontent"]'],
-  video: ['video[src]', 'video source[src]', 'video'],
+  plusMenu: ['button[aria-label*="menu de saisie"]', 'button[aria-label*="Ouvrir le menu"]'],
+  menuItems: ['[role="menuitem"]', '[role="menuitemcheckbox"]'],
+  response: ['[data-test-id="model-response"]'],
+  image: ['[data-test-id="model-response"] img[src*="gg-dl"]', '[data-test-id="model-response"] img[src*="googleusercontent"]'],
+  video: ['[data-test-id="model-response"] video[src]', 'video[src]'],
 }
 
 export const TEXTS = {
-  uploadItem: /fichiers?|files?/i,
-  mode: { image: /cr[ée]er des images|create images?|image/i, video: /cr[ée]er des vid[ée]os|create videos?|vid[ée]o|veo/i },
+  uploadItem: /importer des fichiers|upload files?/i,
+  mode: { image: /cr[ée]e[rz] des images|create images?/i, video: /cr[ée]e[rz] des vid[ée]os|create videos?/i },
+  // Refus relevé : « Je ne peux pas créer ce type de vidéo. Puis-je vous aider avec autre chose ? »
   refusal: [/je ne peux pas/i, /je ne suis pas en mesure/i, /impossible de (g[ée]n[ée]rer|cr[ée]er)/i, /can(?:'|’)?t (help|generate|create)/i, /unable to (generate|create)/i],
+  // Quota : texte NON relevé (aucun quota atteint pendant le relevé) — candidats.
   quota: [/atteint (votre|la) limite/i, /limite (quotidienne|de g[ée]n[ée]ration)/i, /quota/i, /reached (your|the) (daily )?limit/i, /try again (later|tomorrow)/i, /r[ée]essayer (plus tard|demain)/i],
 }
 
@@ -35,10 +37,27 @@ export type Outcome =
   | { ok: true; media: { url: string } }
   | { ok: false; code: 'refus' | 'quota' | 'interface'; message: string }
 
-export interface AdapterOptions { pollMs?: number; humanDelay?: () => Promise<void> }
+export interface AdapterOptions { pollMs?: number; humanDelay?: () => Promise<void>; menuWaitMs?: number }
 
 const sleep = (ms: number) => new Promise<void>(r => setTimeout(r, ms))
 const defaultHumanDelay = () => sleep(300 + Math.random() * 600)
+
+/** Saisie « comme un humain » (l'éditeur de Gemini ne réagit pas aux simples modifications du DOM). */
+function insertViaExecCommand(doc: Document, ed: HTMLElement, text: string): boolean {
+  if (typeof doc.execCommand !== 'function') return false
+  try {
+    doc.execCommand('selectAll')
+    doc.execCommand('delete')
+    const lines = text.split('\n')
+    for (let i = 0; i < lines.length; i++) {
+      if (i > 0) doc.execCommand('insertParagraph')
+      if (lines[i]) doc.execCommand('insertText', false, lines[i])
+    }
+    return (ed.textContent ?? '').trim().length > 0
+  } catch {
+    return false
+  }
+}
 
 export function createGeminiAdapter(doc: Document, opts: AdapterOptions = {}) {
   const pollMs = opts.pollMs ?? 1000
@@ -75,33 +94,35 @@ export function createGeminiAdapter(doc: Document, opts: AdapterOptions = {}) {
       if (!el) throw new AdapterError('interface', 'Interface Gemini non reconnue : champ de saisie introuvable.', 'waitUntilReady')
     },
 
-    /** Meilleur effort : renvoie false si aucun contrôle de mode n'a été trouvé (le prompt porte déjà la consigne). */
+    /** Ouvre le menu « + » et coche l'outil image/vidéo. Meilleur effort : false si introuvable (le prompt porte déjà la consigne). */
     async selectMode(kind: MediaKind): Promise<boolean> {
       const re = TEXTS.mode[kind]
-      const search = () => findAll(SELECTORS.modeCandidates).find(el => el.children.length <= 3 && re.test(textOf(el)) && !find(SELECTORS.input, el))
-      let el = search()
+      const search = () => findAll(SELECTORS.menuItems).find(el => re.test(textOf(el)))
+      let el: HTMLElement | null | undefined = search()
       if (!el) {
-        const tools = find(SELECTORS.toolsMenu)
-        if (tools) {
-          tools.click()
-          await human()
-          el = search()
-        }
+        find(SELECTORS.plusMenu)?.click()
+        await human()
+        el = await waitFor(search, opts.menuWaitMs ?? 2000)
       }
       if (!el) return false
-      el.click()
+      if (el.getAttribute('aria-checked') !== 'true') el.click()
       await human()
       return true
     },
 
     async attachFiles(files: File[]): Promise<void> {
       if (files.length === 0) return
-      let input = find<HTMLInputElement>(SELECTORS.fileInput)
+      // Relevé : les <input type=file> existent déjà dans la page (pas besoin d'ouvrir le menu d'import).
+      const pickFileInput = () => {
+        const all = findAll(SELECTORS.fileInput) as HTMLInputElement[]
+        return all.find(i => i.multiple && !i.accept) ?? all.find(i => i.multiple) ?? all[0] ?? null
+      }
+      let input: HTMLInputElement | null = pickFileInput()
       if (!input) {
-        find(SELECTORS.uploadMenu)?.click()
+        find(SELECTORS.plusMenu)?.click()
         await human()
-        findAll(SELECTORS.uploadItem).find(e => TEXTS.uploadItem.test(textOf(e)))?.click()
-        input = await waitFor(() => find<HTMLInputElement>(SELECTORS.fileInput), 3000)
+        findAll(SELECTORS.menuItems).find(e => TEXTS.uploadItem.test(textOf(e)))?.click()
+        input = await waitFor(pickFileInput, 3000)
       }
       if (!input) throw new AdapterError('interface', 'Interface Gemini non reconnue : import de fichiers introuvable.', 'attachFiles')
       const dt = new DataTransfer()
@@ -117,6 +138,9 @@ export function createGeminiAdapter(doc: Document, opts: AdapterOptions = {}) {
       ed.focus()
       if (ed instanceof HTMLTextAreaElement || ed instanceof HTMLInputElement) {
         ed.value = text
+      } else if (insertViaExecCommand(doc, ed, text)) {
+        await human()
+        return
       } else {
         ed.replaceChildren(...text.split('\n').map(line => {
           const p = doc.createElement('p')
@@ -155,13 +179,6 @@ export function createGeminiAdapter(doc: Document, opts: AdapterOptions = {}) {
       }
       const r = await waitFor(probe, timeoutMs)
       return r ?? { ok: false, code: 'interface', message: 'Aucun résultat reconnu avant la fin du délai (interface Gemini non reconnue ?).' }
-    },
-
-    async fetchMedia(media: { url: string }): Promise<{ mime: string; bytes: Uint8Array }> {
-      const res = await fetch(media.url, { credentials: 'include' })
-      if (!res.ok) throw new AdapterError('interface', `Téléchargement du média impossible (HTTP ${res.status}).`, 'fetchMedia')
-      const blob = await res.blob()
-      return { mime: blob.type || 'application/octet-stream', bytes: new Uint8Array(await blob.arrayBuffer()) }
     },
 
     conversationUrl(): string | null {

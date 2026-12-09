@@ -12,4 +12,4 @@ Automatisé : `npm test` (131 tests), `npm run build`. Ce qui suit ne peut se v�
   - [ ] Fermer l'app pendant une génération, la rouvrir : le média est récupéré.
   - [ ] Révoquer la permission du dossier : la bannière d'erreur apparaît, « Réautoriser » rétablit l'écriture.
   - [ ] Vider le cache de Chrome : le dossier est intact.
-- [ ] Vidéo en pièce jointe acceptée par Gemini ? Sinon câbler `extractFrame` (src/media/probe.ts).
+- [x] Vidéo en pièce jointe : acceptée par Gemini (constaté) ; `extractFrame` reste inutilisé.

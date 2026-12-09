@@ -2,21 +2,35 @@
 
 Tous les sélecteurs et textes de reconnaissance sont dans `src/gemini/gemini-adapter.ts` (`SELECTORS`, `TEXTS`).
 
-**État : à relever.** Les valeurs actuelles sont des candidats écrits sans accès à une session Gemini connectée.
-Date du dernier relevé réel : _aucun_.
+**Dernier relevé réel : 2026-12-09**, gemini.google.com en français (modèle « Neon »), Chrome connecté. Les classes CSS sont obfusquées (`x9f619 …`) : on n'utilise que `data-test-id`, `aria-label` et les rôles.
 
-## Procédure de relevé (Chrome connecté à gemini.google.com)
+## Relevé
 
-1. Ouvrir `https://gemini.google.com/app`, inspecter le champ de saisie, le bouton Envoyer, le menu « + » / import de fichiers, l'outil de création d'images / de vidéos.
-2. Lancer une génération et inspecter l'élément média résultat (balise `img`/`video`, `src`).
-3. Provoquer un refus (demande interdite) et noter le texte ; relever le texte de quota si possible.
-4. Mettre à jour `SELECTORS` / `TEXTS`, puis noter ici la date et les valeurs retenues.
+| Élément | Repère retenu |
+|---|---|
+| Champ de saisie | `[data-test-id="prompt-input"]` (div `contenteditable`, `role=textbox`). La saisie doit passer par `execCommand('insertText')` ; modifier le DOM seul ne suffit pas. |
+| Bouton Envoyer | `[data-test-id="send-button"]`, `aria-label="Envoyer un message"` |
+| Menu « + » | `button[aria-label*="menu de saisie"]` ; items `role=menuitem` (Importer des fichiers) et `role=menuitemcheckbox` (« Créer des images », « Créez des vidéos » — attention : **Créez**) |
+| Mode image | cocher « Créer des images » : l'écran passe en mode image (chip « Images » dans le composer, bouton « Format ») |
+| Fichiers joints | plusieurs `<input type=file>` cachés existent déjà ; celui sans `accept` et `multiple` accepte tout. Assigner `input.files` puis `change` : la vignette apparaît (vérifié). |
+| Réponse | `[data-test-id="model-response"]` ; requête `[data-test-id="user-query"]` ; génération en cours : `[data-test-id="stop-button"]` |
+| Image résultat | `model-response img[src*="gg-dl"]` — URL `https://lh3.google.com/gg-dl/…=s2048-rw` (2048×2048 pour 1:1), boutons « Télécharger en taille réelle », « Animer l'image » |
+| Vidéo résultat | `model-response video[src]` — URL `https://contribution.usercontent.google.com/download?c=…`, bouton `[data-test-id="download-button"]`, texte « Votre vidéo est prête ! » |
+| Refus | texte de la réponse : « Je ne peux pas créer ce type de vidéo. Puis-je vous aider avec autre chose ? » |
+| Quota | **non relevé** (aucun quota atteint pendant le relevé) : les motifs de `TEXTS.quota` sont des candidats |
 
-## Vérifications manuelles (à cocher)
+## Constats importants
 
-- [ ] Image seule
+- `fetch()` sur les URL des médias depuis la page Gemini échoue (CORS) ; le canvas est « tainted ». Le téléchargement se fait donc **dans le service worker** (`host_permissions` sur `lh3.google.com`, `*.googleusercontent.com`, `*.usercontent.google.com`). Ce chemin n'a pas pu être testé de bout en bout sans charger l'extension.
+- Une vidéo en pièce jointe est acceptée par Gemini (visible dans une discussion existante) : pas besoin de la retombée « image extraite ».
+- La sélection du mode image change l'écran (nouveau composer) : l'adaptateur re-cherche les éléments à chaque étape.
+- Pendant ce relevé, un prompt de test a créé la discussion « Red Apple Prompt » dans votre historique Gemini (supprimable).
+
+## À vérifier avec l'extension chargée
+
+- [ ] Image seule, de bout en bout (y compris le téléchargement par le service worker)
 - [ ] Image avec 2 références
-- [ ] Vidéo
+- [ ] Vidéo (mode « Créez des vidéos », saisie, délai)
 - [ ] Refus volontaire
+- [ ] Texte réel d'un quota atteint → mettre à jour `TEXTS.quota`
 - [ ] Onglet fermé en cours de route
-- [ ] Vidéo en pièce jointe acceptée ? (sinon : image extraite)
