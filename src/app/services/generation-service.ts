@@ -128,7 +128,7 @@ export class GenerationService {
     if (this.reconciled) return
     this.reconciled = true
     for (const g of this.repos.listUnfinishedGenerations()) {
-      if (g.createdAt > this.startedAt || known.has(g.id)) continue
+      if (g.createdAt >= this.startedAt || known.has(g.id)) continue
       this.repos.updateGeneration(g.id, { status: 'échec', error: "Génération interrompue : l'extension a été redémarrée avant la fin. Relancez-la.", finishedAt: Date.now() })
     }
   }
