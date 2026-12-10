@@ -54,4 +54,37 @@ describe('Storyboard : prises (lecture en fenêtre, retenue par icône)', () => 
     expect(step.retainedGenerationId).toBeTruthy()
     w.unmount()
   })
+  it('supprimer une prise : confirmation, prise retenue libérée, prise et fichier à la corbeille', async () => {
+    const { w, repos, asset } = await mk()
+    await w.get('[data-test=take-retain]').trigger('click')
+    await flushPromises()
+    const sb = repos.editing.listStoryboards(repos.listProjects()[0].id)[0].id
+    const stepId = repos.editing.listSteps(sb)[0].id
+    expect(repos.editing.getStep(stepId)!.retainedGenerationId).toBeTruthy()
+    // la prise en attente n'a pas d'action de suppression
+    expect(w.findAll('[data-test=take-delete]')).toHaveLength(1)
+
+    await w.get('[data-test=take-delete]').trigger('click')
+    expect(w.text()).toContain('Déplacer cette prise dans la corbeille')
+    expect(repos.listTakes(stepId)).toHaveLength(2)
+    const confirm = w.findAll('button').find(b => b.text() === 'Supprimer la prise')!
+    await confirm.trigger('click')
+    await flushPromises()
+
+    expect(repos.listTakes(stepId)).toHaveLength(1)
+    expect(repos.editing.getStep(stepId)!.retainedGenerationId).toBeNull()
+    expect(repos.getAsset(asset.id)).toBeNull()
+    expect(repos.listTrash(repos.listProjects()[0].id).map(t => t.kind).sort()).toEqual(['asset', 'generation'])
+    expect(w.findAll('[data-test=take-delete]')).toHaveLength(0)
+    w.unmount()
+  })
+  it('annuler la confirmation ne supprime rien', async () => {
+    const { w, repos } = await mk()
+    await w.get('[data-test=take-delete]').trigger('click')
+    await w.findAll('button').find(b => b.text() === 'Annuler')!.trigger('click')
+    await flushPromises()
+    const sb = repos.editing.listStoryboards(repos.listProjects()[0].id)[0].id
+    expect(repos.listTakes(repos.editing.listSteps(sb)[0].id)).toHaveLength(2)
+    w.unmount()
+  })
 })

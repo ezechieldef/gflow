@@ -199,6 +199,14 @@ export class EditingRepos {
     this.touchStoryboard(step.storyboardId)
   }
 
+  /** Libère la prise retenue de l'étape si c'est celle-ci (avant de la mettre à la corbeille). */
+  releaseTake(stepId: string, generationId: string) {
+    const step = this.getStep(stepId)
+    if (!step || step.retainedGenerationId !== generationId) return
+    this.db.run('update storyboard_step set retained_generation_id=null where id=?', [stepId])
+    this.touchStoryboard(step.storyboardId)
+  }
+
   retainedAsset(step: StoryboardStep) {
     const g = step.retainedGenerationId ? this.getGeneration(step.retainedGenerationId) : null
     const asset = g?.status === 'terminée' && g.storyboardStepId === step.id && g.assetId ? this.getAsset(g.assetId) : null

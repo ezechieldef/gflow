@@ -14,7 +14,7 @@ import UiIcon from './ui/UiIcon.vue'
 
 const props = defineProps<{ projectId: string; step: StoryboardStep; steps: StoryboardStep[]; takes: Generation[] }>()
 const emit = defineEmits<{
-  save: [StepDraft]; move: [-1 | 1]; remove: []; retain: [string]; generate: [string | undefined]
+  save: [StepDraft]; move: [-1 | 1]; remove: []; retain: [string]; removeTake: [Generation]; generate: [string | undefined]
 }>()
 const repo = useWorkspace().repos!
 const slot = ref<number | 'new' | null>(null)
@@ -124,6 +124,9 @@ function choose(picked: PickerIngredient, asset?: Asset) {
               :title="step.retainedGenerationId === take.id ? 'Prise retenue' : 'Retenir cette prise'" @click="emit('retain', take.id)">
               <UiIcon name="check" />
             </button>
+            <button v-if="take.status !== 'en_attente' && take.status !== 'en_cours'" type="button" class="take-delete" data-test="take-delete" :aria-label="`Supprimer la prise ${takes.length - index}`" title="Supprimer la prise" @click="emit('removeTake', take)">
+              <UiIcon name="trash" />
+            </button>
           </div>
           <RouterLink :to="`/p/${projectId}/generation/${take.id}`" class="take-open">Ouvrir la prise</RouterLink>
           <p v-if="take.error" class="detail-error">{{ take.error }}</p>
@@ -163,6 +166,10 @@ function choose(picked: PickerIngredient, asset?: Asset) {
 .retain:hover:not(:disabled) { background: rgb(80 80 80 / .85); }
 .retain[aria-pressed="true"] { background: #fff; color: #000; }
 .retain svg { width: 14px; height: 14px; }
+.take-delete { position: absolute; top: .55rem; right: .55rem; z-index: 2; display: grid; place-items: center; width: 28px; min-height: 28px; padding: 0; border-radius: 50%; background: var(--color-glass); -webkit-backdrop-filter: var(--glass-filter); backdrop-filter: var(--glass-filter); color: #fff; opacity: 0; transition: opacity 150ms ease; }
+.take-delete:hover:not(:disabled) { background: rgb(80 80 80 / .85); color: var(--color-critical); }
+.take-delete svg { width: 15px; height: 15px; }
+.take:hover .take-delete, .take:focus-within .take-delete { opacity: 1; }
 .take-open { color: var(--color-subtle); }
 .take-open:hover { color: var(--color-ink); }
 .generate-step { justify-self: end; }

@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
-import type { VideoRatio, StepDraft, StoryboardStep } from '../../storage/types'
+import type { Generation, VideoRatio, StepDraft, StoryboardStep } from '../../storage/types'
 import { safeName } from '../../storage/file-store'
 import AppShell from '../components/AppShell.vue'
 import ConfirmDialog from '../components/ConfirmDialog.vue'
@@ -14,6 +14,7 @@ import UiMenu from '../components/ui/UiMenu.vue'
 import UiSegmented from '../components/ui/UiSegmented.vue'
 import UiTopBar from '../components/ui/UiTopBar.vue'
 import { downloadBlob } from '../download'
+import { assetTrashMessage } from '../services/asset-usage'
 import { exportStoryboardJson, montageFromStoryboard } from '../services/storyboards'
 import { useTasks } from '../stores/tasks'
 import { useWorkspace } from '../stores/workspace'
@@ -38,6 +39,22 @@ const error = ref('')
 const importing = ref(false)
 const deleting = ref<StoryboardStep | 'board' | null>(null)
 const busy = ref(new Set<string>())
+const deletingTake = ref<{ stepId: string; take: Generation } | null>(null)
+const takeMessage = computed(() => {
+  const take = deletingTake.value?.take
+  const usages = take?.assetId ? repo.assetUsages(take.assetId).filter(u => !(u.kind === 'generation' && u.id === take.id)) : []
+  return assetTrashMessage(usages, 'Déplacer cette prise dans la corbeille ?')
+})
+function confirmDeleteTake() {
+  void apply(async () => {
+    const target = deletingTake.value
+    deletingTake.value = null
+    if (!target) return
+    repo.editing.releaseTake(target.stepId, target.take.id)
+    if (target.take.assetId) await repo.trashAsset(target.take.assetId)
+    await repo.trash('generation', target.take.id)
+  })
+}
 const creatingMontage = ref(false)
 const ratios = [['16:9', '16:9'], ['9:16', '9:16']] as const
 const ratio = computed<VideoRatio>({ get: () => board.value?.ratio ?? '16:9', set: value => updateBoard(board.value!.name, value) })
@@ -125,11 +142,12 @@ function confirmDelete() {
           <div class="steps">
             <StoryboardStepCard v-for="step in steps" :key="step.id" :step="step" :steps="steps" :takes="takes.get(step.id) ?? []" :project-id="pid"
               @save="saveStep(step.id, $event)" @move="apply(() => repo.editing.moveStep(step.id, $event))" @remove="deleting = step"
-              @retain="apply(() => repo.editing.retainTake(step.id, $event))" @generate="generate(step, $event)" />
+              @retain="apply(() => repo.editing.retainTake(step.id, $event))" @remove-take="deletingTake = { stepId: step.id, take: $event }" @generate="generate(step, $event)" />
             <p v-if="!steps.length" class="muted">Ce storyboard ne contient aucune étape.</p>
             <button type="button" class="add-step" @click="apply(() => repo.editing.addStep(id))"><UiIcon name="plus" /> Ajouter une étape</button>
           </div>
           <StoryboardImportDialog v-if="importing" :project-id="pid" replace :has-takes="!!allTakes.length" @close="importing = false" @imported="importSteps" />
+          <ConfirmDialog v-if="deletingTake" :message="takeMessage" confirm-label="Supprimer la prise" @cancel="deletingTake = null" @confirm="confirmDeleteTake" />
           <ConfirmDialog v-if="deleting" :message="deleteMessage" confirm-label="Supprimer" @cancel="deleting = null" @confirm="confirmDelete" />
         </template>
         <p v-else class="muted">Storyboard introuvable.</p>
