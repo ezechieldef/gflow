@@ -177,3 +177,13 @@ describe('sélection du format', () => {
     await expect(adapter.selectRatio('video', '9:16')).resolves.toBe(false)
   })
 })
+
+describe('diagnostic du format', () => {
+  it('décrit les boutons visibles et les options pour le message d’erreur', () => {
+    page(INPUT + '<button>Paysage</button><button aria-label="Format">Format</button>')
+    adapter = createGeminiAdapter(document, fast)
+    const text = adapter.describeRatioUi()
+    expect(text).toContain('boutons')
+    expect(text).toContain('options de menu')
+  })
+})

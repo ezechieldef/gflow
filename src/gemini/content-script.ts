@@ -15,7 +15,7 @@ async function run(task: GenTask) {
     const ratioSet = await adapter.selectRatio(task.kind, task.ratio)
     // Pour une vidéo, le prompt seul ne fixe pas l'orientation : mieux vaut échouer que consommer du quota dans le mauvais format.
     if (!ratioSet && task.kind === 'video' && task.ratio === '9:16') {
-      return send({ t: 'error', code: 'interface', message: 'Interface Gemini non reconnue : impossible de choisir le format Portrait (9:16).' })
+      return send({ t: 'error', code: 'interface', message: `Interface Gemini non reconnue : impossible de choisir le format Portrait (9:16). ${adapter.describeRatioUi()}` })
     }
     step = 'attachFiles'; await send({ t: 'progress', step }); await adapter.attachFiles(files)
     step = 'typePrompt'; await send({ t: 'progress', step }); await adapter.typePrompt(task.prompt)

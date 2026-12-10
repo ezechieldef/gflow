@@ -170,6 +170,15 @@ export function createGeminiAdapter(doc: Document, opts: AdapterOptions = {}) {
       return true
     },
 
+    /** Instantané lisible des boutons et options visibles, joint au message d'erreur quand le format reste introuvable. */
+    describeRatioUi(): string {
+      const label = (el: Element) => `${el.getAttribute('aria-label') ?? ''} ${textOf(el)}`.replace(/\s+/g, ' ').trim().slice(0, 40)
+      const visible = (el: HTMLElement) => !!(el.offsetWidth || el.offsetHeight || el.getClientRects().length)
+      const buttons = [...doc.querySelectorAll<HTMLElement>('button, [role="button"]')].filter(visible).map(label).filter(Boolean).slice(-14)
+      const options = [...doc.querySelectorAll<HTMLElement>(RATIO_UI.menuOptions)].filter(visible).map(label).filter(Boolean).slice(0, 10)
+      return `boutons : ${JSON.stringify(buttons)} ; options de menu : ${JSON.stringify(options)} ; adresse : ${doc.location?.pathname ?? '?'}`
+    },
+
     async attachFiles(files: File[]): Promise<void> {
       if (files.length === 0) return
       // Relevé : les <input type=file> existent déjà dans la page (pas besoin d'ouvrir le menu d'import).
