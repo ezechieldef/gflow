@@ -187,3 +187,22 @@ describe('diagnostic du format', () => {
     expect(text).toContain('options de menu')
   })
 })
+
+describe('sélection du format : tolérance aux variantes de DOM', () => {
+  it('pastille et options sans rôle ARIA, avec noms d’icônes collés au texte', async () => {
+    page(INPUT + '<div id="pill"><span>Paysage</span><mat-icon>expand_less</mat-icon></div><div id="fmt">Format</div><div id="overlay"></div>')
+    const picked: string[] = []
+    document.getElementById('pill')!.addEventListener('click', () => {
+      document.getElementById('overlay')!.innerHTML = '<div class="opt"><span>Paysage (16:9)</span><i>check</i></div><div class="opt"><span>Portrait (9:16)</span></div>'
+      document.querySelectorAll('.opt').forEach(el => el.addEventListener('click', () => picked.push((el.querySelector('span') as HTMLElement).textContent!)))
+    })
+    adapter = createGeminiAdapter(document, fast)
+    await expect(adapter.selectRatio('video', '9:16')).resolves.toBe(true)
+    expect(picked).toEqual(['Portrait (9:16)'])
+  })
+  it('un texte long contenant « portrait » dans la page n’est pas pris pour la pastille', async () => {
+    page(INPUT + '<p>Un portrait très détaillé d’une femme qui marche lentement dans une rue</p>')
+    adapter = createGeminiAdapter(document, fast)
+    await expect(adapter.selectRatio('video', '9:16')).resolves.toBe(false)
+  })
+})

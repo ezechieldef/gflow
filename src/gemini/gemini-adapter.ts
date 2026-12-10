@@ -155,15 +155,29 @@ export function createGeminiAdapter(doc: Document, opts: AdapterOptions = {}) {
       const triggerRe = kind === 'video' ? RATIO_UI.videoTrigger : RATIO_UI.imageTrigger
       const label = (el: Element) => `${el.getAttribute('aria-label') ?? ''} ${textOf(el)}`.trim()
       const isMenuOption = (el: Element) => el.matches(RATIO_UI.menuOptions)
-      const trigger = await waitFor(
-        () => [...doc.querySelectorAll<HTMLElement>('button, [role="button"]')].find(el => !isMenuOption(el) && triggerRe.test(label(el))),
-        opts.menuWaitMs ?? 3000)
+      const shown = (el: Element) => !el.closest('[hidden], [aria-hidden="true"]')
+      // Repli sans rôle ARIA : éléments les plus profonds dont le court texte (noms d'icônes collés inclus) correspond.
+      const byText = (re: RegExp, skip?: Element) => {
+        const hits = [...doc.body.querySelectorAll<HTMLElement>('*')].filter(el => {
+          if (!shown(el) || el === skip || skip?.contains(el) || el.contains(skip ?? null) || ['SCRIPT', 'STYLE', 'TEXTAREA'].includes(el.tagName)) return false
+          const t = (el.textContent ?? '').replace(/\s+/g, ' ').trim()
+          return t.length > 0 && t.length <= 40 && re.test(t)
+        })
+        return hits.filter(el => !hits.some(other => other !== el && el.contains(other)))
+      }
+      const roleTrigger = () => [...doc.querySelectorAll<HTMLElement>('button, [role="button"], [role="combobox"], [aria-haspopup]')].find(el => !isMenuOption(el) && triggerRe.test(label(el)))
+      // La zone de saisie est en fin de page : en repli on prend la dernière correspondance.
+      const textTrigger = () => byText(triggerRe).filter(el => !isMenuOption(el)).at(-1)
+      const trigger = await waitFor(() => roleTrigger() ?? textTrigger(), opts.menuWaitMs ?? 3000)
       if (!trigger) return false
       // Pastille vidéo : elle affiche déjà l'orientation choisie.
       if (kind === 'video' && optionRe.test(label(trigger))) return true
       trigger.click()
       await human()
-      const option = await waitFor(() => [...doc.querySelectorAll<HTMLElement>(RATIO_UI.menuOptions)].find(el => optionRe.test(textOf(el))), opts.menuWaitMs ?? 2000)
+      const roleOption = () => [...doc.querySelectorAll<HTMLElement>(RATIO_UI.menuOptions)].find(el => optionRe.test(textOf(el)))
+      // Le menu s'ouvre en surcouche, en fin de document : dernière correspondance, hors pastille.
+      const textOption = () => byText(optionRe, trigger).at(-1)
+      const option = await waitFor(() => roleOption() ?? textOption(), opts.menuWaitMs ?? 2000)
       if (!option) return false
       option.click()
       await human()
