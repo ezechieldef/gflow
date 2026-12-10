@@ -133,3 +133,13 @@ describe('discussion temporaire (réglage)', () => {
     expect(flags).toEqual([true, false])
   })
 })
+
+describe('compte Gemini (réglage)', () => {
+  it('le numéro de compte est joint à chaque tâche', async () => {
+    await svc.submit(base())
+    repos.geminiAccount = 1
+    await svc.submit(base())
+    const idx = sent.filter(m => m.t === 'enqueue').map(m => (m as Extract<AppToSw, { t: 'enqueue' }>).task.accountIndex)
+    expect(idx).toEqual([0, 1])
+  })
+})

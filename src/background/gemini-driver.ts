@@ -1,6 +1,7 @@
 import type { CsToSw, GenTask, RunResult, SwToCs } from '../messaging/protocol'
 
-export const GEMINI_URL = 'https://gemini.google.com/app'
+/** Adresse de Gemini pour le n-ième compte Google connecté (0 = premier, 1 = deuxième…). */
+export const geminiUrl = (accountIndex = 0) => `https://gemini.google.com/u/${Number.isInteger(accountIndex) && accountIndex >= 0 ? accountIndex : 0}/app`
 
 export interface DriverEnv {
   createTab(url: string): Promise<number>
@@ -48,7 +49,7 @@ export function createDriver(env: DriverEnv) {
 
       const close = async () => { if (tabId !== null) await env.removeTab(tabId).catch(() => {}) }
       try {
-        tabId = await env.createTab(GEMINI_URL)
+        tabId = await env.createTab(geminiUrl(task.accountIndex))
         const readyUntil = Date.now() + (env.readyTimeoutMs ?? 60_000)
         for (;;) {
           const m = await next(readyUntil)

@@ -29,7 +29,7 @@ describe('gemini-driver', () => {
     const r = await createDriver(f.env).runTask(task(), new AbortController().signal)
     expect(r).toEqual({ ok: true, mime: 'image/png', b64: 'AA==', geminiUrl: 'https://gemini.google.com/app/abc' })
     expect(f.fetched).toEqual(['https://lh3.google.com/gg-dl/x'])
-    expect(f.created).toEqual(['https://gemini.google.com/app'])
+    expect(f.created).toEqual(['https://gemini.google.com/u/0/app'])
     expect(f.sent[0]).toMatchObject({ t: 'run' })
     expect(f.removed).toEqual([7])
   })
@@ -69,5 +69,15 @@ describe('gemini-driver', () => {
     expect(r).toMatchObject({ ok: false, code: 'interface' })
     expect((r as any).message).toContain('HTTP 403')
     expect(f.removed).toEqual([])
+  })
+})
+
+describe('adresse Gemini selon le compte', () => {
+  it('ouvre /u/<n>/app', async () => {
+    const { geminiUrl } = await import('../src/background/gemini-driver')
+    expect(geminiUrl()).toBe('https://gemini.google.com/u/0/app')
+    expect(geminiUrl(1)).toBe('https://gemini.google.com/u/1/app')
+    expect(geminiUrl(-1)).toBe('https://gemini.google.com/u/0/app')
+    expect(geminiUrl(1.5)).toBe('https://gemini.google.com/u/0/app')
   })
 })

@@ -48,6 +48,13 @@ export class Repos {
   get temporaryChat(): boolean { return this.getSetting('gemini.temporaryChat') !== '0' }
   set temporaryChat(on: boolean) { this.setSetting('gemini.temporaryChat', on ? '1' : '0') }
 
+  /** Compte Google utilisé pour Gemini (0 = premier compte connecté, 1 = deuxième…). */
+  get geminiAccount(): number {
+    const n = Number(this.getSetting('gemini.account'))
+    return Number.isInteger(n) && n >= 0 && n <= 9 ? n : 0
+  }
+  set geminiAccount(n: number) { this.setSetting('gemini.account', String(Number.isInteger(n) && n >= 0 && n <= 9 ? n : 0)) }
+
   getProject(id: string) {
     return row<Project>(this.db.all('select * from project where id=? and deleted_at is null', [id])[0])
   }

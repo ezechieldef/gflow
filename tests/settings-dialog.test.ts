@@ -15,3 +15,21 @@ describe('SettingsDialog', () => {
     expect(repos.temporaryChat).toBe(true)
   })
 })
+
+describe('compte Google pour Gemini', () => {
+  it('0 par défaut, modifiable, et transmis aux tâches puis à l’adresse ouverte', async () => {
+    const { plugins, repos } = await setupApp()
+    const w = mount(SettingsDialog, { global: { plugins: [...plugins] } })
+    expect((w.get('[data-test=gemini-account]').element as HTMLSelectElement).value).toBe('0')
+    await w.get('[data-test=gemini-account]').setValue('2')
+    expect(repos.geminiAccount).toBe(2)
+    expect(w.text()).toContain('gemini.google.com/u/2/app')
+  })
+  it('une valeur invalide en base retombe sur le premier compte', async () => {
+    const { repos } = await setupApp()
+    repos.setSetting('gemini.account', '-3')
+    expect(repos.geminiAccount).toBe(0)
+    repos.setSetting('gemini.account', 'abc')
+    expect(repos.geminiAccount).toBe(0)
+  })
+})

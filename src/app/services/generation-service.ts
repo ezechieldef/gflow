@@ -132,7 +132,7 @@ export class GenerationService {
     const task: GenTask = {
       generationId: g.id, kind: g.type, prompt: g.finalPrompt, ratio: g.settings.ratio, files,
       timeoutMs: this.timeouts[g.type], keepTabOpen: this.opts.keepTabOpen ?? false,
-      temporaryChat: this.repos.temporaryChat,
+      temporaryChat: this.repos.temporaryChat, accountIndex: this.repos.geminiAccount,
     }
     this.bridge.send({ t: 'enqueue', task })
   }

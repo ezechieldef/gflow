@@ -13,6 +13,8 @@ export interface GenTask {
   keepTabOpen: boolean
   /** Active « Discussion temporaire » dans Gemini avant d'écrire (la discussion n'apparaît pas dans l'historique). */
   temporaryChat?: boolean
+  /** Compte Google de Gemini : 0 = premier compte connecté (/u/0/), 1 = deuxième… */
+  accountIndex?: number
 }
 
 export interface MediaResult { mime: string; b64: string; geminiUrl?: string }
